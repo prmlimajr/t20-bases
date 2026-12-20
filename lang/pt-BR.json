@@ -125,6 +125,8 @@
 		},
 		"Gaveta": {
 			"Fechar": "Fechar (Esc)",
+			"Buscar": "Buscar pelo nome ou efeito…",
+			"NadaEncontrado": "Nada encontrado com essa busca.",
 			"TextoMobilia": "O grupo paga junto e mobílias não exigem teste. Livre neste cômodo: {vagas}."
 		},
 		"Mobilia": {
@@ -156,11 +158,27 @@
 			"Adicionar": "Morar aqui",
 			"Remover": "Sair da base"
 		},
+		"Acoes": {
+			"Titulo": "Ações entre aventuras",
+			"Dica": "Cada personagem faz uma ação de obra por vez (fundar, construir um cômodo, reformar ou ampliar), ao rolar o teste. Depois, só age de novo quando o mestre liberar.",
+			"Disponivel": "Pode agir",
+			"Usou": "Já agiu: {obra} ({quando})",
+			"Liberar": "Liberar",
+			"LiberarTodos": "Liberar todos",
+			"Bloquear": "Bloquear",
+			"Bloqueado": "Aguardando o mestre liberar",
+			"Nenhum": "Nenhum personagem de jogador.",
+			"MoverLiberado": "Mudança de mobílias liberada",
+			"MoverBloqueado": "Mudança de mobílias bloqueada"
+		},
 		"Beneficios": {
 			"Titulo": "Benefícios da base",
-			"Dica": "Aplicados como Efeito Ativo \"Base\" nos residentes. Um personagem mora em uma base só.",
-			"Nenhum": "Nenhum bônus numérico ainda.",
-			"Lembretes": "Lembretes (aplicar na mesa)"
+			"Dica": "Aplicados nos residentes: os bônus como Efeito Ativo \"Base\"; os efeitos de uso aparecem como opção na hora de rolar. Um personagem mora em uma base só.",
+			"Nenhum": "Nenhum benefício automático ainda.",
+			"EfeitoUso": "{descricao}, como efeito de uso",
+			"Seguranca": "+{valor} de segurança da base",
+			"Lembretes": "Lembretes (aplicar na mesa)",
+			"Origem": "De onde vem"
 		},
 		"Empreendimento": {
 			"Titulo": "Rendimento do negócio",
@@ -201,10 +219,16 @@
 			"ConfirmarCancelar": "Cancelar esta obra? As contribuições prometidas são descartadas (nada foi cobrado).",
 			"Recusar": "Não pagar",
 			"AguardaAprovacao": "Aguardando a aprovação do mestre.",
+			"ResponsavelAgiu": "Já agiu: aguarda o mestre liberar",
+			"ResponsavelAgiuDica": "O responsável já fez a ação dele. O mestre precisa liberá-lo, ou outro personagem assume o teste.",
+			"EscolhidoAgiu": "{nome} já fez a ação dele e não pode assumir o teste até o mestre liberar. Ele ainda pode contribuir.",
+			"JaAgiuCurto": "já agiu",
 			"Aprovar": "Aprovar",
 			"ConfirmarRecusar": "Encerrar a cobrança sem pagar? Um cômodo ao acaso fica danificado até ser reparado.",
 			"Sucesso": "Obra concluída!",
 			"Falhou": "O teste falhou ({total} contra CD {cd}). O dinheiro foi gasto; a obra continua aberta para uma nova tentativa.",
+			"SucessoNatural": "20 natural: sucesso automático! Obra concluída.",
+			"FalhouNatural": "1 natural: falha automática. O dinheiro foi gasto; a obra continua aberta para uma nova tentativa.",
 			"Encerrada": "Esta obra foi concluída ou cancelada.",
 			"DetalhePorte": "A base passa a {porte}, com {comodos} vagas para cômodos.",
 			"DetalheReparo": "O cômodo volta a fornecer seus benefícios. Não exige teste.",
@@ -215,6 +239,8 @@
 			"Sucesso": "Sucesso! A obra está concluída.",
 			"Falha": "Falha. {custo} gastos; é possível tentar de novo.",
 			"Pago": "Pago: {valor}.",
+			"Natural20": "20 natural: sucesso automático",
+			"Natural1": "1 natural: falha automática",
 			"PedidoAprovacao": "<br>{nome} pediu esta reforma. Abra a obra na janela da base para aprovar ou cancelar.",
 			"Danificado": "Manutenção não paga: {comodo} (vaga {vaga}) foi danificado.",
 			"SemDano": "Manutenção não paga, mas não há cômodos para danificar."
@@ -222,8 +248,7 @@
 		"Efeito": {
 			"Nome": "Base: {base}",
 			"Descricao": "Benefícios da base onde o personagem mora (T20 — Bases). Atualizado automaticamente.",
-			"Uso": "Efeito de uso da base {base} (T20 — Bases). Marque ao atacar, quando valer. Atualizado automaticamente.",
-			"Lembrete": "{descricao}. Já aparece como efeito de uso para os residentes, na hora de rolar."
+			"Uso": "Efeito de uso da base {base} (T20 — Bases). Marque na hora de rolar, quando valer. Atualizado automaticamente."
 		},
 
 		"Config": {
@@ -255,6 +280,9 @@
 			"SemResposta": "O mestre não respondeu. Tente de novo.",
 			"SoMestre": "Só o mestre pode fazer isso.",
 			"SemPermissao": "Você não controla esse personagem.",
+			"JaAgiu": "{nome} já fez a ação dele. Só pode agir de novo quando o mestre liberar.",
+			"SemAcao": "Seus personagens já fizeram a ação deles. Peça ao mestre para liberar.",
+			"MoverBloqueado": "O mestre ainda não liberou a mudança de mobílias nesta base.",
 			"ReformaComodoDesligada": "O mestre não liberou a reforma de cômodos para os jogadores.",
 			"ObraNaVaga": "Há uma obra em andamento neste cômodo",
 			"TemDependente": "{comodos} depende(m) deste cômodo",

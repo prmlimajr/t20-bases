@@ -7,7 +7,7 @@
  */
 import { MODULE_ID, CFG, L, caminho, log, mascara } from "./modulo.js";
 import { registrarSocket, registrarAviso, souMestreAtivo } from "./socket.js";
-import { registrarTratadores, sincronizarEfeitos, lerBases, lerBase } from "./servidor.js";
+import { registrarTratadores, sincronizarEfeitos, agendarEfeitos, lerBases, lerBase } from "./servidor.js";
 import { JanelaBase, redesenharJanelasBase } from "./janela-base.js";
 import { JanelaObra, abrirObra, redesenharObras } from "./janela-obra.js";
 import { JanelaLista, redesenharLista } from "./janela-lista.js";
@@ -39,6 +39,13 @@ Hooks.once("init", () => {
 		default: {},
 		onChange: () => redesenharTudo()
 	});
+	game.settings.register(MODULE_ID, CFG.acoes, {
+		scope: "world",
+		config: false,
+		type: Object,
+		default: {},
+		onChange: () => redesenharTudo()
+	});
 	game.settings.register(MODULE_ID, CFG.reformaComodos, {
 		name: "T20BS.Config.ReformaComodos.Nome",
 		hint: "T20BS.Config.ReformaComodos.Dica",
@@ -54,10 +61,18 @@ Hooks.once("init", () => {
 	Hooks.on("renderActorDirectory", botaoNoDiretorio);
 	// garantia além do onChange: na primeira gravação o documento da configuração é criado,
 	// e os outros clientes recebem só o createSetting
-	const ehDasBases = (doc) => doc?.key === `${MODULE_ID}.${CFG.bases}`;
+	const ehDasBases = (doc) => [CFG.bases, CFG.acoes].some((k) => doc?.key === `${MODULE_ID}.${k}`);
 	for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (doc) => ehDasBases(doc) && redesenharTudo());
 	// bolsas mudaram: o modal de obra mostra o saldo de cada personagem
-	Hooks.on("updateActor", () => redesenharObras());
+	Hooks.on("updateActor", (ator, mudou) => {
+		redesenharObras();
+		// PV/PM manual ligado ou desligado: o bônus de PV/PM muda de campo (ver servidor.js)
+		if (foundry.utils.hasProperty(mudou, "flags.tormenta20.lvlconfig")) agendarEfeitos();
+	});
+	// ganhar ou perder classe muda o nível, e com ele o campo do bônus de PV/PM
+	for (const hook of ["createItem", "deleteItem", "updateItem"]) {
+		Hooks.on(hook, (item) => item.type === "classe" && item.parent?.documentName === "Actor" && agendarEfeitos());
+	}
 	log("inicializado");
 });
 

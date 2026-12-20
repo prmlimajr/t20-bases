@@ -312,11 +312,86 @@ const testes = {
 		b = R.adicionarMobilia(b, 1, "bigorna", ctx());
 		b = R.adicionarMobilia(b, 2, "bigorna", ctx());
 		b = R.adicionarResidente(b, { id: "ana", nome: "Ana" });
-		const [oficina, forja] = R.efeitosDeUso(b, "ana");
-		assert.deepEqual([oficina.tipos, oficina.mudancas], [["skill"], [{ key: "roll", valor: 1 }]]);
+		const usos = R.efeitosDeUso(b, "ana");
+		const [oficina, forja] = usos.filter((u) => u.mobilia === "bigorna");
+		assert.deepEqual([oficina.tipos, oficina.mudancas, oficina.pericias], [["skill"], [{ key: "roll", valor: 1 }], "oficios"]);
 		assert.deepEqual([forja.tipos, forja.mudancas], [["attack"], [{ key: "dano", valor: 1 }]]);
 		assert.equal(R.faltasDaMobilia(b, 3, "bar")[0].codigo, "ComodoErrado");
 		assert.deepEqual(R.faltasDaMobilia(b, 4, "bar"), []);
+	},
+	"efeitos de uso de cômodos: oficina, sistema de segurança, laboratório arcano; retratos"() {
+		let b = R.definirComodo(base(), 1, "oficinaTrabalho", ctx());
+		b = R.definirComodo(b, 2, "sistemaSeguranca", ctx());
+		b = R.definirComodo(b, 3, "gabineteMistico", ctx());
+		b = R.definirComodo(b, 4, "laboratorioArcano", ctx());
+		b = R.definirComodo(b, 5, "salaEstar", ctx());
+		b = R.adicionarMobilia(b, 5, "retratos", ctx());
+		b = R.adicionarResidente(b, { id: "ana", nome: "Ana" });
+		const usos = Object.fromEntries(R.efeitosDeUso(b, "ana").map((u) => [u.chave, u]));
+		const of = usos["1:oficinaTrabalho"];
+		assert.deepEqual([of.tipos, of.mudancas, of.pericias, of.icone], [["skill"], [{ key: "roll", valor: 1 }], "oficios", "comodos/oficinaTrabalho"]);
+		const seg = usos["2:sistemaSeguranca"];
+		assert.deepEqual([seg.tipos, seg.mudancas, seg.pericias], [["skill"], [{ key: "roll", valor: 2 }], ["fort", "refl", "vont"]]);
+		const lab = usos["4:laboratorioArcano"];
+		assert.deepEqual([lab.tipos, lab.mudancas, lab.custo], [["spell"], [], -1]);
+		const ret = usos["5:retratos"];
+		assert.deepEqual([ret.tipos, ret.mudancas, ret.pericias, ret.icone], [["skill"], [{ key: "roll", valor: 5 }], null, "mobilias/retratos"]);
+		b.comodos[4].danificado = true;
+		assert.equal(R.efeitosDeUso(b, "ana").some((u) => u.comodo === "laboratorioArcano"), false);
+	},
+	"chapelaria: +1 item vestido (espelho de corpo, mais um); automáticos saem dos lembretes"() {
+		let b = base({ porte: 3 });
+		b = R.definirComodo(b, 1, "chapelaria", ctx());
+		b = R.adicionarResidente(b, { id: "ana", nome: "Ana" });
+		const vestido = () => R.beneficiosDoResidente(b, "ana").mudancas.find((m) => m.alvo === "vestido")?.valor;
+		assert.equal(vestido(), 1);
+		b = R.adicionarMobilia(b, 1, "espelhoCorpo", ctx());
+		assert.equal(vestido(), 2);
+		for (const id of ["guarita", "oficinaTrabalho", "sistemaSeguranca", "laboratorioArcano", "chapelaria"]) assert.ok(R.comodoAutomatico(id), id);
+		assert.ok(!R.comodoAutomatico("casaGuarda"));
+		assert.ok(R.mobiliaAutomatica("bigorna", "forjaria"));
+		assert.ok(R.mobiliaAutomatica("criaturaEmpalhada", "salaEstar"));
+		assert.ok(R.mobiliaAutomatica("retratos", "salaEstar"));
+		assert.ok(!R.mobiliaAutomatica("engenhoAutomatizado", "oficinaTrabalho"));
+	},
+	"teste: 20 natural sempre passa, 1 natural sempre falha"() {
+		assert.deepEqual(R.resultadoDoTeste(15, 20, 30), { sucesso: true, automatico: true });
+		assert.deepEqual(R.resultadoDoTeste(40, 1, 26), { sucesso: false, automatico: true });
+		assert.deepEqual(R.resultadoDoTeste(26, 12, 26), { sucesso: true, automatico: false });
+		assert.deepEqual(R.resultadoDoTeste(25, null, 26), { sucesso: false, automatico: false });
+		const abrir = () => {
+			const r = R.iniciarObra(base(), { tipo: "comodo", vaga: 1, comodo: "cozinha" }, ctx());
+			let x = R.assumirTeste(r.base, r.obra.id, { actorId: "ana", nome: "Ana" });
+			return [R.contribuir(x, r.obra.id, { actorId: "ana", nome: "Ana", valor: 1000 }), r.obra.id];
+		};
+		let [x, id] = abrir();
+		const falhou = R.concluirTeste(x, id, 45, ctx(), 1);
+		assert.equal(falhou.sucesso, false);
+		assert.equal(falhou.base.comodos[1], undefined);
+		assert.match(falhou.base.historico.at(-1).texto, /1 natural/);
+		[x, id] = abrir();
+		const passou = R.concluirTeste(x, id, 8, ctx(), 20);
+		assert.equal(passou.sucesso, true);
+		assert.equal(passou.base.comodos[1].id, "cozinha");
+	},
+	"ação entre aventuras: uma por personagem até o mestre liberar"() {
+		const obraTeste = R.iniciarObra(base(), { tipo: "comodo", vaga: 1, comodo: "cozinha" }, ctx()).obra;
+		const b = R.definirComodo(base(), 1, "salaEstar", ctx());
+		const obraMob = R.iniciarObra(b, { tipo: "mobilia", vaga: 1, mobilia: "bar" }, ctx()).obra;
+		assert.ok(R.gastaAcao(obraTeste));
+		assert.ok(!R.gastaAcao(obraMob));
+		let acoes = {};
+		assert.ok(!R.jaAgiu(acoes, "ana"));
+		acoes = R.gastarAcao(acoes, "ana", { texto: "Construir Cozinha", base: "Bastilha" }, ctx());
+		acoes = R.gastarAcao(acoes, "bia", { texto: "Ampliar", base: "Bastilha" }, ctx());
+		assert.ok(R.jaAgiu(acoes, "ana"));
+		assert.equal(acoes.ana.texto, "Construir Cozinha");
+		const umLiberado = R.liberarAcao(acoes, "ana");
+		assert.ok(!R.jaAgiu(umLiberado, "ana") && R.jaAgiu(umLiberado, "bia"));
+		assert.ok(R.jaAgiu(acoes, "ana"), "não altera o original");
+		assert.deepEqual(R.liberarAcao(acoes), {});
+		// mudança de mobília: bloqueada por padrão
+		assert.equal(R.normalizarBase({}).moverLiberado, false);
 	},
 	"moedas: pagar com troco"() {
 		assert.deepEqual(R.pagar({ to: 1, tp: 5, tc: 0 }, 3), { to: 1, tp: 2, tc: 0 });

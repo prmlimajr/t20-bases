@@ -2,15 +2,20 @@
  * Catálogo das regras de bases (Arsenal dos Heróis, cap. 3): portes, tipos, cômodos e mobílias.
  * Sem dependência do Foundry (testável com node).
  *
- * Mobília com `uso` (ou `usoPorComodo[cômodo]`) vira um efeito de uso do sistema nos residentes:
- * { tipos: ["attack"|"skill"|...], mudancas: [{ key: "dano"|"roll"|..., valor }], descricao }.
+ * Cômodo ou mobília com `uso` (mobília também `usoPorComodo[cômodo]`) vira um efeito de uso do
+ * sistema nos residentes (opção marcada na hora de rolar):
+ * { tipos: ["attack"|"skill"|"spell"|...], mudancas: [{ key: "dano"|"roll"|..., valor }], descricao,
+ *   pericias?: ids de perícia ou "oficios" (só vale nessas perícias), custo?: PM a mais/a menos }.
+ *
+ * `automatico: true` marca o que já é aplicado por inteiro (ex.: segurança da guarita): sai dos
+ * lembretes e vai para os benefícios. Cômodos e mobílias com `efeitos` ou `uso` também.
  *
  * Ícones de cômodos e mobílias: assets/icones/<comodos|mobilias>/<id>.svg (máscaras
  * coloridas pelo CSS). Ilustração de cada mobília: assets/mobilias/<id>.jpg.
  *
  * Benefícios numéricos ficam em `efeitos`, no formato { alvo, chave?, valor }:
  *   pericia (chave = id da perícia do sistema), resistencia (Fort/Ref/Von), defesa, pv, pm,
- *   deslocamento (metros), carga (espaços), rd (chave = tipo de dano).
+ *   deslocamento (metros), carga (espaços), rd (chave = tipo de dano), vestido (itens vestidos).
  * O que não dá para aplicar como número fica só no texto (lembrete).
  */
 
@@ -125,7 +130,8 @@ export const COMODOS = Object.freeze({
 		nome: "Chapelaria",
 		resumo: "Vestir um item adicional",
 		texto: "Uma sala próxima à entrada da base, onde chapéus, casacos e outras peças são guardados. Os residentes podem se beneficiar de um item vestido adicional.",
-		pre: { porte: PORTE.formidavel }
+		pre: { porte: PORTE.formidavel },
+		efeitos: [{ alvo: "vestido", valor: 1 }]
 	},
 	cozinha: {
 		nome: "Cozinha",
@@ -182,7 +188,7 @@ export const COMODOS = Object.freeze({
 		nome: "Guarita",
 		resumo: "Segurança +4",
 		texto: "Uma pequena acomodação de onde um porteiro ou guarda acompanha a entrada e saída de visitantes. A base recebe +4 em segurança.",
-		seguranca: 4
+		seguranca: 4, automatico: true
 	},
 	jardimOrnamental: {
 		nome: "Jardim Ornamental",
@@ -194,7 +200,8 @@ export const COMODOS = Object.freeze({
 		nome: "Laboratório Arcano",
 		resumo: "Reduz o custo de uma magia arcana",
 		texto: "Uma ampliação do gabinete místico. No início de cada aventura, cada residente pode escolher uma de suas magias arcanas. Até o fim da aventura, o custo dessa magia diminui em –1 PM.",
-		pre: { comodos: ["gabineteMistico"] }
+		pre: { comodos: ["gabineteMistico"] },
+		uso: { tipos: ["spell"], mudancas: [], custo: -1, descricao: "–1 PM no custo da magia arcana escolhida para a aventura (laboratório arcano)" }
 	},
 	lavanderia: {
 		nome: "Lavanderia",
@@ -214,7 +221,8 @@ export const COMODOS = Object.freeze({
 	oficinaTrabalho: {
 		nome: "Oficina de Trabalho",
 		resumo: "+1 em Ofício",
-		texto: "Uma sala com ferramentas e bancadas. Cada residente recebe +1 em um Ofício a sua escolha (pode trocar no início de cada aventura)."
+		texto: "Uma sala com ferramentas e bancadas. Cada residente recebe +1 em um Ofício a sua escolha (pode trocar no início de cada aventura).",
+		uso: { tipos: ["skill"], pericias: "oficios", mudancas: [{ key: "roll", valor: 1 }], descricao: "+1 no Ofício escolhido para a aventura (oficina de trabalho)" }
 	},
 	oratorio: {
 		nome: "Oratório",
@@ -289,7 +297,8 @@ export const COMODOS = Object.freeze({
 		nome: "Sistema de Segurança",
 		resumo: "Segurança +4 e bônus contra armadilhas",
 		texto: "Armadilhas mundanas ou mágicas na entrada e nos cômodos fornecem +4 de segurança. Os residentes recebem +2 em testes de resistência contra armadilhas.",
-		seguranca: 4
+		seguranca: 4,
+		uso: { tipos: ["skill"], pericias: ["fort", "refl", "vont"], mudancas: [{ key: "roll", valor: 2 }], descricao: "+2 em testes de resistência contra armadilhas (sistema de segurança)" }
 	},
 	suite: {
 		nome: "Suíte",
@@ -367,6 +376,7 @@ export const MOBILIAS = Object.freeze({
 		usoPorComodo: {
 			oficinaTrabalho: {
 				tipos: ["skill"],
+				pericias: "oficios",
 				mudancas: [{ key: "roll", valor: 1 }],
 				descricao: "+1 em testes de Ofício (bigorna na oficina de trabalho)"
 			},
@@ -413,7 +423,7 @@ export const MOBILIAS = Object.freeze({
 		resumo: "Mais limite de vestuário ou bônus em perícias de Carisma",
 		texto: "Instalado na chapelaria, permite usar um item vestido adicional (total de dois adicionais). Instalado numa suíte, concede +1 em testes de perícias baseadas em Carisma.",
 		onde: ["chapelaria", "suite"],
-		porComodo: { suite: PERICIAS_CARISMA.map((k) => P(k)) },
+		porComodo: { suite: PERICIAS_CARISMA.map((k) => P(k)), chapelaria: [{ alvo: "vestido", valor: 1 }] },
 		soMoradores: true
 	},
 	gargulaAnimada: {
@@ -493,7 +503,8 @@ export const MOBILIAS = Object.freeze({
 	retratos: {
 		nome: "Retratos", preco: 1750,
 		resumo: "+5 em testes para ajudar",
-		texto: "Pinturas dos próprios membros do grupo, penduradas em um cômodo de uso comum. Os residentes recebem +5 em testes de perícia para ajudar outros residentes."
+		texto: "Pinturas dos próprios membros do grupo, penduradas em um cômodo de uso comum. Os residentes recebem +5 em testes de perícia para ajudar outros residentes.",
+		uso: { tipos: ["skill"], mudancas: [{ key: "roll", valor: 5 }], descricao: "+5 em testes de perícia para ajudar outro residente (retratos)" }
 	},
 	roletaAhleniense: {
 		nome: "Roleta Ahleniense", preco: 2000,

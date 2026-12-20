@@ -27,11 +27,37 @@
 </div>
 {{/if}}
 
+<h3 class="t20bs-subtitulo-bloco t20bs-subtitulo-acao">
+	<span>{{localize "T20BS.Acoes.Titulo"}}</span>
+	{{#if @root.gm}}{{#if acoes.algumaUsada}}<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="liberarAcao"><i class="fa-solid fa-unlock"></i> {{localize "T20BS.Acoes.LiberarTodos"}}</button>{{/if}}{{/if}}
+</h3>
+<p class="t20bs-dica">{{localize "T20BS.Acoes.Dica"}}</p>
+<ul class="t20bs-acoes">
+	{{#each acoes.lista}}
+	<li class="{{#if agiu}}agiu{{/if}}">
+		<img src="{{img}}" alt="">
+		<div><strong>{{nome}}</strong><span>{{texto}}</span></div>
+		{{#if agiu}}
+		{{#if @root.gm}}<button type="button" class="t20bs-botao" data-action="liberarAcao" data-ator="{{id}}" data-tooltip="T20BS.Acoes.Liberar"><i class="fa-solid fa-unlock"></i></button>{{else}}<i class="fa-solid fa-lock t20bs-acao-estado" data-tooltip="T20BS.Acoes.Bloqueado"></i>{{/if}}
+		{{else}}
+		<i class="fa-solid fa-circle-check t20bs-acao-estado livre"></i>
+		{{/if}}
+	</li>
+	{{else}}
+	<li class="t20bs-texto-suave">{{localize "T20BS.Acoes.Nenhum"}}</li>
+	{{/each}}
+</ul>
+<div class="t20bs-mover-estado {{#if mover.liberado}}liberado{{/if}}">
+	<i class="fa-solid {{#if mover.liberado}}fa-right-left{{else}}fa-lock{{/if}}"></i>
+	<span>{{#if mover.liberado}}{{localize "T20BS.Acoes.MoverLiberado"}}{{else}}{{localize "T20BS.Acoes.MoverBloqueado"}}{{/if}}</span>
+	{{#if @root.gm}}<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="liberarMover">{{#if mover.liberado}}<i class="fa-solid fa-lock"></i> {{localize "T20BS.Acoes.Bloquear"}}{{else}}<i class="fa-solid fa-unlock"></i> {{localize "T20BS.Acoes.Liberar"}}{{/if}}</button>{{/if}}
+</div>
+
 <h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Beneficios.Titulo"}}</h3>
 <p class="t20bs-dica">{{localize "T20BS.Beneficios.Dica"}}</p>
 <ul class="t20bs-beneficios">
 	{{#each beneficios}}
-	<li><strong>{{origem}}</strong><span>{{efeitos}}</span></li>
+	<li><strong>{{origem}}</strong><span>{{#each efeitos}}<span class="t20bs-bonus" data-tooltip-html="{{dica}}" data-tooltip-direction="LEFT" tabindex="0">{{texto}}</span>{{#unless @last}}, {{/unless}}{{/each}}</span></li>
 	{{else}}
 	<li class="t20bs-texto-suave">{{localize "T20BS.Beneficios.Nenhum"}}</li>
 	{{/each}}

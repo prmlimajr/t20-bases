@@ -57,6 +57,7 @@
 				<span class="t20bs-rotulo">{{localize "T20BS.Obra.Responsavel"}}</span>
 				<strong>{{responsavel.nome}}</strong>
 				<span class="t20bs-texto-suave">{{obra.pericia}} +{{responsavel.valor}}</span>
+				{{#if responsavel.agiu}}<span class="t20bs-agiu"><i class="fa-solid fa-lock"></i> {{localize "T20BS.Obra.ResponsavelAgiu"}}</span>{{/if}}
 			</div>
 			{{#if responsavel.meu}}<button type="button" class="t20bs-botao fantasma" data-action="largar" data-tooltip="T20BS.Obra.Largar"><i class="fa-solid fa-xmark"></i></button>{{else if gm}}<button type="button" class="t20bs-botao fantasma" data-action="largar" data-tooltip="T20BS.Obra.Largar"><i class="fa-solid fa-xmark"></i></button>{{/if}}
 			{{else}}
@@ -65,6 +66,7 @@
 			{{/if}}
 			{{#if podeAssumir}}<button type="button" class="t20bs-botao ouro" data-action="assumir"><i class="fa-solid fa-hand"></i> {{localize "T20BS.Obra.Assumir"}}</button>{{/if}}
 		</div>
+		{{#if escolhidoAgiu}}<p class="t20bs-dica"><i class="fa-solid fa-lock"></i> {{localize "T20BS.Obra.EscolhidoAgiu" nome=escolhidoAgiu}}</p>{{/if}}
 	</section>
 	{{/if}}
 
@@ -83,7 +85,7 @@
 		</ul>
 		{{#if temPersonagem}}
 		<div class="t20bs-contribuir">
-			<select name="ator">{{#each personagens}}<option value="{{id}}" {{#if ativo}}selected{{/if}}>{{nome}} · {{bolsa}}</option>{{/each}}</select>
+			<select name="ator">{{#each personagens}}<option value="{{id}}" {{#if ativo}}selected{{/if}}>{{nome}} · {{bolsa}}{{#if agiu}} · {{localize "T20BS.Obra.JaAgiuCurto"}}{{/if}}</option>{{/each}}</select>
 			{{#if podeContribuir}}
 			<input type="number" name="valor" min="1" max="{{maximo}}" step="1" value="{{sugestao}}">
 			<button type="button" class="t20bs-botao ouro" data-action="contribuir" {{#if ocupado}}disabled{{/if}}><i class="fa-solid fa-coins"></i> {{#if minha}}{{localize "T20BS.Obra.Alterar"}}{{else}}{{localize "T20BS.Obra.Contribuir"}}{{/if}}</button>
@@ -104,7 +106,7 @@
 		<span class="t20bs-espaco"></span>
 		{{#if obra.teste}}
 		<button type="button" class="t20bs-botao ouro grande" data-action="rolar" {{#unless podeRolar}}disabled{{/unless}} {{#if ocupado}}disabled{{/if}}
-			data-tooltip="{{#unless obra.aprovada}}{{localize 'T20BS.Obra.AguardaAprovacao'}}{{else if esperaResponsavel}}{{localize 'T20BS.Obra.EsperaResponsavel'}}{{else unless obra.completa}}{{localize 'T20BS.Obra.EsperaValor'}}{{/unless}}">
+			data-tooltip="{{#unless obra.aprovada}}{{localize 'T20BS.Obra.AguardaAprovacao'}}{{else if responsavelAgiu}}{{localize 'T20BS.Obra.ResponsavelAgiuDica'}}{{else if esperaResponsavel}}{{localize 'T20BS.Obra.EsperaResponsavel'}}{{else unless obra.completa}}{{localize 'T20BS.Obra.EsperaValor'}}{{/unless}}">
 			<i class="fa-solid fa-dice-d20"></i> {{localize "T20BS.Obra.Rolar"}}
 		</button>
 		{{else}}

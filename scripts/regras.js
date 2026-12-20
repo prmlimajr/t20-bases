@@ -74,6 +74,8 @@ export function normalizarBase(b = {}) {
 	base.aventura = inteiro(base.aventura);
 	base.ultimoRendimento = Number.isFinite(base.ultimoRendimento) ? base.ultimoRendimento : -1;
 	base.gargulas = inteiro(base.gargulas);
+	// o mestre libera os jogadores para mover mobílias entre cômodos
+	base.moverLiberado = !!base.moverLiberado;
 	base.residentes = Array.isArray(base.residentes) ? base.residentes.filter((r) => r?.id) : [];
 	base.obras = Array.isArray(base.obras) ? base.obras.filter((o) => o?.id) : [];
 	for (const o of base.obras) {
@@ -451,26 +453,40 @@ function aplicarObra(base, obra, ctx) {
 }
 
 /**
+ * Resultado de um teste: 20 natural no d20 é sempre sucesso e 1 natural é sempre falha,
+ * seja qual for o total. Fora isso, sucesso se o total alcança a CD.
+ * @param {number|null} natural  face do d20 (null = só o total conta)
+ * @returns {{ sucesso: boolean, automatico: boolean }}
+ */
+export function resultadoDoTeste(total, natural, cd) {
+	const d = Number(natural);
+	if (d === 20) return { sucesso: true, automatico: true };
+	if (d === 1) return { sucesso: false, automatico: true };
+	return { sucesso: Number(total) >= Number(cd), automatico: false };
+}
+
+/**
  * Conclui o teste de uma obra. Pagando ou não, as contribuições são gastas (regra: quem falha
  * tenta de novo gastando outra vez). Em caso de falha, a obra continua aberta e sem contribuições.
  * @returns {{ base, cobrancas: [{ actorId, nome, valor }], sucesso }}
  */
-export function concluirTeste(b, obraId, total, ctx) {
+export function concluirTeste(b, obraId, total, ctx, natural = null) {
 	const base = normalizarBase(b);
 	const obra = obraPorId(base, obraId);
 	if (!obra.teste) falha("SemTeste");
 	if (!pronta(obra)) falha("ObraIncompleta");
 	const cobrancas = obra.contribuicoes.map((c) => ({ ...c }));
-	const sucesso = Number(total) >= obra.cd;
+	const { sucesso, automatico } = resultadoDoTeste(total, natural, obra.cd);
 	obra.tentativas += 1;
 	if (sucesso) {
 		aplicarObra(base, obra, ctx);
 		base.obras = base.obras.filter((o) => o.id !== obraId);
 	} else {
 		obra.contribuicoes = [];
-		registrar(base, `${descreverObra(base, obra)}: falhou no teste (${total} contra CD ${obra.cd}).`, ctx);
+		const motivo = automatico ? "1 natural" : `${total} contra CD ${obra.cd}`;
+		registrar(base, `${descreverObra(base, obra)}: falhou no teste (${motivo}).`, ctx);
 	}
-	return { base, cobrancas, sucesso };
+	return { base, cobrancas, sucesso, automatico };
 }
 
 /** Paga uma obra sem teste (reparo, mobília, manutenção). */
@@ -562,6 +578,31 @@ export function removerMobilia(b, vaga, mobiliaId, ctx) {
 	}
 	registrar(base, `${MOBILIAS[mobiliaId]?.nome ?? "Mobília"} removido.`, ctx);
 	return base;
+}
+
+/* ---------------- Ação entre aventuras ---------------- */
+
+/*
+ * Cada personagem faz uma ação de obra por vez: rolar o teste de fundar, construir um cômodo,
+ * reformar (tipo ou cômodo) ou ampliar. Depois disso, só age de novo quando o mestre o liberar.
+ * Registro: { [actorId]: { quando, texto, base } } (ausente = disponível).
+ */
+
+/** Obras cujo teste gasta a ação do personagem que rola. */
+export const gastaAcao = (obra) => !!obra?.teste;
+
+export const jaAgiu = (acoes, actorId) => !!acoes?.[actorId];
+
+export function gastarAcao(acoes, actorId, { texto, base }, ctx) {
+	return { ...(acoes ?? {}), [actorId]: { quando: ctx.agora ?? Date.now(), texto: String(texto ?? ""), base: String(base ?? "") } };
+}
+
+/** Libera um personagem (ou todos, sem `actorId`) para agir de novo. */
+export function liberarAcao(acoes, actorId = null) {
+	if (!actorId) return {};
+	const novo = { ...(acoes ?? {}) };
+	delete novo[actorId];
+	return novo;
 }
 
 /* ---------------- Reforma de cômodo e mudança de mobília ---------------- */
@@ -670,18 +711,22 @@ export function beneficiosDoResidente(base, actorId) {
 	if (!base.fundada || !base.residentes.some((r) => r.id === actorId)) return { mudancas: [], fontes: [] };
 	const fontes = [];
 	const tipo = TIPOS[base.tipo];
-	if (tipo.efeitos?.length) fontes.push({ origem: tipo.nome, efeitos: tipo.efeitos });
+	// cada efeito leva `fonte`: de onde ele vem (tipo, cômodo ou mobília), para a dica na tela
+	const de = (fonte, lista) => (lista ?? []).map((e) => ({ ...e, fonte }));
+	if (tipo.efeitos?.length) fontes.push({ origem: tipo.nome, efeitos: de(`${tipo.nome} (tipo da base)`, tipo.efeitos) });
 
-	for (const c of construidos(base)) {
+	for (const c of construidos(base).sort((a, b) => a.vaga - b.vaga)) {
 		if (c.danificado) continue;
 		const def = COMODOS[c.id];
 		if (def.moradores && !c.moradores.includes(actorId)) continue; // suíte: só quem dorme nela
-		const efeitos = [...(def.efeitos ?? [])];
+		const ondeEsta = `${def.nome} (vaga ${String(c.vaga).padStart(2, "0")})`;
+		const efeitos = de(ondeEsta, def.efeitos);
 		for (const m of c.mobilias) {
 			const mob = MOBILIAS[m];
-			if (mob.soMoradores && !(def.moradores && c.moradores.includes(actorId))) continue;
-			efeitos.push(...(mob.efeitos ?? []), ...(mob.porComodo?.[c.id] ?? []));
-			if (mob.idolo && def.pericias?.length) efeitos.push({ alvo: "pericia", chave: def.pericias[0], valor: 1 });
+			if (!valeParaMorador(mob, def, c, actorId)) continue;
+			const daMobilia = `${mob.nome}, em ${ondeEsta}`;
+			efeitos.push(...de(daMobilia, mob.efeitos), ...de(daMobilia, mob.porComodo?.[c.id]));
+			if (mob.idolo && def.pericias?.length) efeitos.push({ alvo: "pericia", chave: def.pericias[0], valor: 1, fonte: daMobilia });
 		}
 		if (efeitos.length) fontes.push({ origem: def.nome, efeitos });
 	}
@@ -702,34 +747,58 @@ export function beneficiosDoResidente(base, actorId) {
 	return { mudancas, fontes };
 }
 
+/**
+ * Mobília "só para moradores" (ex.: colchão, espelho na suíte) vale só para quem dorme no
+ * cômodo. Em cômodo sem moradores (espelho na chapelaria) vale para todos os residentes.
+ */
+const valeParaMorador = (mob, def, c, actorId) => !mob.soMoradores || !def.moradores || c.moradores.includes(actorId);
+
 /** Efeito de uso que a mobília dá no cômodo (o específico do cômodo vence o geral). */
 export const usoDaMobilia = (mobiliaId, comodoId) => MOBILIAS[mobiliaId]?.usoPorComodo?.[comodoId] ?? MOBILIAS[mobiliaId]?.uso ?? null;
 
+/** O benefício do cômodo já é aplicado pelo módulo (efeito, efeito de uso ou marcado como automático)? */
+export const comodoAutomatico = (comodoId) => {
+	const def = COMODOS[comodoId];
+	return !!(def?.efeitos?.length || def?.uso || def?.automatico || comodoId === "suite");
+};
+
+/** O benefício da mobília, naquele cômodo, já é aplicado pelo módulo? */
+export const mobiliaAutomatica = (mobiliaId, comodoId) => {
+	const mob = MOBILIAS[mobiliaId];
+	return !!(mob?.efeitos?.length || mob?.porComodo?.[comodoId] || usoDaMobilia(mobiliaId, comodoId) || mob?.automatico);
+};
+
 /**
- * Efeitos de uso (opções marcadas na hora de usar um ataque, perícia etc.) que as mobílias dão
- * ao residente: um por mobília instalada em cômodo intacto.
- * @returns {{ chave, mobilia, vaga, nome, descricao, tipos: string[], mudancas: {key, valor}[] }[]}
+ * Efeitos de uso (opções marcadas na hora de usar um ataque, perícia, magia etc.) que a base dá
+ * ao residente: um por cômodo intacto que dá um (oficina de trabalho, sistema de segurança,
+ * laboratório arcano) e um por mobília instalada que dá um (bigorna, retratos...).
+ * @returns {{ chave, comodo?, mobilia?, icone, vaga, nome, descricao, tipos: string[],
+ *   mudancas: {key, valor}[], pericias: string[]|"oficios"|null, custo: number|null }[]}
  */
 export function efeitosDeUso(base, actorId) {
 	if (!base.fundada || !base.residentes.some((r) => r.id === actorId)) return [];
 	const lista = [];
+	const item = (uso, extra) => ({
+		...extra,
+		descricao: uso.descricao,
+		tipos: [...uso.tipos],
+		mudancas: uso.mudancas.map((x) => ({ ...x })),
+		pericias: Array.isArray(uso.pericias) ? [...uso.pericias] : (uso.pericias ?? null),
+		custo: uso.custo ?? null
+	});
 	for (const c of construidos(base).sort((a, b) => a.vaga - b.vaga)) {
 		if (c.danificado) continue;
 		const def = COMODOS[c.id];
+		const vaga = String(c.vaga).padStart(2, "0");
+		if (def.uso) {
+			lista.push(item(def.uso, { chave: `${c.vaga}:${c.id}`, comodo: c.id, icone: `comodos/${c.id}`, vaga: c.vaga, nome: `${def.nome} ${vaga}` }));
+		}
 		for (const m of c.mobilias) {
 			const mob = MOBILIAS[m];
 			const uso = usoDaMobilia(m, c.id);
 			if (!uso) continue;
-			if (mob.soMoradores && !(def.moradores && c.moradores.includes(actorId))) continue;
-			lista.push({
-				chave: `${c.vaga}:${m}`,
-				mobilia: m,
-				vaga: c.vaga,
-				nome: `${mob.nome} (${def.nome} ${String(c.vaga).padStart(2, "0")})`,
-				descricao: uso.descricao,
-				tipos: [...uso.tipos],
-				mudancas: uso.mudancas.map((x) => ({ ...x }))
-			});
+			if (!valeParaMorador(mob, def, c, actorId)) continue;
+			lista.push(item(uso, { chave: `${c.vaga}:${m}`, mobilia: m, icone: `mobilias/${m}`, vaga: c.vaga, nome: `${mob.nome} (${def.nome} ${vaga})` }));
 		}
 	}
 	return lista;
@@ -739,7 +808,8 @@ export function efeitosDeUso(base, actorId) {
 function beneficioDaSuite(base, actorId) {
 	const suites = construidos(base).filter((c) => c.id === "suite" && !c.danificado && c.moradores.includes(actorId));
 	if (!suites.length) return null;
-	return { origem: COMODOS.suite.nome, efeitos: [{ alvo: "pv", valor: 3 }] };
+	const vagas = suites.map((c) => String(c.vaga).padStart(2, "0")).join(", ");
+	return { origem: COMODOS.suite.nome, efeitos: [{ alvo: "pv", valor: 3, fonte: `${COMODOS.suite.nome} (vaga ${vagas}), para quem dorme nela` }] };
 }
 
 /** Residentes de outras bases (benefícios de estruturas não se acumulam). */

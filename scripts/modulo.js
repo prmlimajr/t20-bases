@@ -4,7 +4,8 @@ export const SOCKET = `module.${MODULE_ID}`;
 /** Configurações do mundo. */
 export const CFG = Object.freeze({
 	bases: "bases", // { [id]: base } — ver regras.js
-	reformaComodos: "reformaComodos" // jogadores podem demolir um cômodo e construir outro na vaga
+	reformaComodos: "reformaComodos", // jogadores podem demolir um cômodo e construir outro na vaga
+	acoes: "acoes" // { [actorId]: { quando, texto, base } } — personagens que já usaram a ação (ver regras.js)
 });
 
 /** Flag no Efeito Ativo criado nos residentes: { base: id }. */

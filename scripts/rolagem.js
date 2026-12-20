@@ -5,7 +5,7 @@
  */
 import { L, esc } from "./modulo.js";
 import * as R from "./regras.js";
-import { lerBase } from "./servidor.js";
+import { lerBase, faceDoD20 } from "./servidor.js";
 import { pedir } from "./socket.js";
 
 /** Rótulo de uma perícia do sistema ("nobr" → "Nobreza"). */
@@ -44,11 +44,13 @@ export async function rolarTesteDaObra(baseId, obraId) {
 	const formula = obra.bonus ? "1d20 + @pericia + @bonus" : "1d20 + @pericia";
 	const titulo = R.descreverObra(base, obra);
 	const roll = await rolarNoChat(ator, formula, { pericia, bonus: obra.bonus }, (r) => {
-		const ok = r.total >= obra.cd;
+		const natural = faceDoD20(r);
+		const { sucesso: ok, automatico } = R.resultadoDoTeste(r.total, natural, obra.cd);
 		return `<div class="t20bs-cartao ${ok ? "sucesso" : "falha"}">
 			<span class="t20bs-cartao-sobre">${esc(base.nome)}</span>
 			<strong>${esc(titulo)}</strong>
 			<span>${esc(nomePericia(obra.pericia))} · ${L("Obra.CD")} ${obra.cd}</span>
+			${automatico ? `<span class="t20bs-cartao-natural">${L(ok ? "Chat.Natural20" : "Chat.Natural1")}</span>` : ""}
 			<span class="t20bs-cartao-resultado">${ok ? L("Chat.Sucesso") : L("Chat.Falha", { custo: R.formatarTS(obra.custo) })}</span>
 		</div>`;
 	});

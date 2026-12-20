@@ -11,7 +11,7 @@
 import { L, caminho, iconeComodo, iconeMobilia, imagemMobilia } from "./modulo.js";
 import * as R from "./regras.js";
 import { COMODOS, MOBILIAS, TIPOS, PORTES } from "./dados.js";
-import { lerBase, personagensDe, tibaresDe } from "./servidor.js";
+import { lerBase, lerAcoes, personagensDe, tibaresDe } from "./servidor.js";
 import { pedir, mensagemDeErro } from "./socket.js";
 import { rolarTesteDaObra, nomePericia, valorPericia } from "./rolagem.js";
 
@@ -138,7 +138,12 @@ export class JanelaObra extends HandlebarsApplicationMixin(ApplicationV2) {
 		const restanteParaMim = falta + (minha ? minha.valor : 0);
 		const bolsa = ator ? tibaresDe(ator) : 0;
 
+		// ação entre aventuras: quem já agiu não assume nem rola (o mestre pode)
+		const acoes = lerAcoes();
+		const contaAcao = R.gastaAcao(obra);
+		const agiu = (id) => contaAcao && R.jaAgiu(acoes, id);
 		const responsavel = obra.responsavel ? game.actors.get(obra.responsavel.actorId) : null;
+		const responsavelAgiu = !!obra.responsavel && agiu(obra.responsavel.actorId);
 		const souResponsavel = !!responsavel?.isOwner;
 		const contribuiu = obra.contribuicoes.some((c) => game.actors.get(c.actorId)?.isOwner);
 		const pericias = Object.keys(CONFIG.T20?.pericias ?? {})
@@ -175,22 +180,25 @@ export class JanelaObra extends HandlebarsApplicationMixin(ApplicationV2) {
 						nome: responsavel?.name ?? obra.responsavel.nome,
 						img: responsavel?.img ?? "icons/svg/mystery-man.svg",
 						valor: responsavel ? valorPericia(responsavel, obra.pericia) : 0,
-						meu: souResponsavel
+						meu: souResponsavel,
+						agiu: responsavelAgiu
 					}
 				: null,
-			podeAssumir: !!ator && (!obra.responsavel || gm || obra.responsavel.actorId !== this.atorId),
+			podeAssumir: !!ator && (!obra.responsavel || gm || obra.responsavel.actorId !== this.atorId) && (gm || !agiu(this.atorId)),
+			escolhidoAgiu: !!ator && !gm && agiu(this.atorId) ? ator.name : null,
 			contribuicoes: obra.contribuicoes.map((c) => {
 				const a = game.actors.get(c.actorId);
 				return { actorId: c.actorId, nome: a?.name ?? c.nome, img: a?.img ?? "icons/svg/mystery-man.svg", valor: ts(c.valor), pode: gm || !!a?.isOwner };
 			}),
-			personagens: meus.map((a) => ({ id: a.id, nome: a.name, bolsa: ts(tibaresDe(a)), ativo: a.id === this.atorId })),
+			personagens: meus.map((a) => ({ id: a.id, nome: a.name, bolsa: ts(tibaresDe(a)), ativo: a.id === this.atorId, agiu: agiu(a.id) })),
 			temPersonagem: meus.length > 0,
 			bolsa: ts(bolsa),
 			sugestao: Math.max(0, Math.min(restanteParaMim, bolsa)),
 			maximo: restanteParaMim,
 			minha: minha ? ts(minha.valor) : null,
 			podeContribuir: !!ator && restanteParaMim > 0,
-			podeRolar: obra.teste && R.pronta(obra) && (souResponsavel || gm),
+			podeRolar: obra.teste && R.pronta(obra) && (gm || (souResponsavel && !responsavelAgiu)),
+			responsavelAgiu: responsavelAgiu && !gm,
 			esperaResponsavel: obra.teste && !obra.responsavel,
 			podePagar: !obra.teste && R.pronta(obra) && (gm || contribuiu),
 			ocupado: this.#ocupado
@@ -254,8 +262,8 @@ export class JanelaObra extends HandlebarsApplicationMixin(ApplicationV2) {
 		await this.#comTrava(async () => {
 			try {
 				const r = await rolarTesteDaObra(this.baseId, this.obraId);
-				if (r?.sucesso) ui.notifications.info(L("Obra.Sucesso"));
-				else if (r) ui.notifications.warn(L("Obra.Falhou", { total: r.total, cd: r.cd }));
+				if (r?.sucesso) ui.notifications.info(L(r.automatico ? "Obra.SucessoNatural" : "Obra.Sucesso"));
+				else if (r) ui.notifications.warn(r.automatico ? L("Obra.FalhouNatural") : L("Obra.Falhou", { total: r.total, cd: r.cd }));
 			} catch (e) {
 				ui.notifications.warn(mensagemDeErro(e));
 			}

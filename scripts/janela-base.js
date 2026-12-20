@@ -9,7 +9,7 @@ import { L, caminho, esc, mascara, iconeComodo, iconeMobilia, imagemMobilia, IMA
 import * as R from "./regras.js";
 import { PORTES, TIPOS, COMODOS, MOBILIAS, PLANTAS, CUSTO } from "./dados.js";
 import { gerarPlanta } from "./plantas.js";
-import { lerBase, personagensDe, podeReformarComodos } from "./servidor.js";
+import { lerBase, lerAcoes, personagensDe, podeReformarComodos } from "./servidor.js";
 import { pedir, mensagemDeErro } from "./socket.js";
 import { rolarRendimento, nomePericia } from "./rolagem.js";
 import { abrirObra } from "./janela-obra.js";
@@ -18,6 +18,8 @@ import { formularioBase, lerFormularioBase } from "./formulario.js";
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api;
 
 const dois = (n) => String(n).padStart(2, "0");
+/** Minúsculas e sem acentos, para a busca. */
+const normalizar = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const lang = () => game.i18n.lang || "pt-BR";
 const ts = (v) => R.formatarTS(v, lang());
 
@@ -32,19 +34,71 @@ function textoEfeito(e) {
 		case "pm": return `${v} PM`;
 		case "deslocamento": return `${v}m de deslocamento`;
 		case "carga": return `${v} espaços de carga`;
+		case "vestido": return `${v} ${Math.abs(e.valor) === 1 ? "item vestido" : "itens vestidos"}`;
 		case "rd": return `redução de ${e.chave} ${e.valor}`;
 		default: return v;
 	}
 }
 
-/** Soma efeitos iguais da mesma fonte (biblioteca +1 e ídolo +1 → +2 em Conhecimento). */
+/**
+ * Soma efeitos iguais da mesma fonte (biblioteca +1 e ídolo +1 → +2 em Conhecimento),
+ * guardando as partes para a dica: [{ fonte, valor }].
+ */
 function somarEfeitos(efeitos) {
 	const m = new Map();
 	for (const e of efeitos) {
 		const k = `${e.alvo}|${e.chave ?? ""}`;
-		m.set(k, { ...e, valor: (m.get(k)?.valor ?? 0) + e.valor });
+		const atual = m.get(k);
+		const partes = [...(atual?.partes ?? []), { fonte: e.fonte, valor: e.valor }];
+		m.set(k, { ...e, valor: (atual?.valor ?? 0) + e.valor, partes });
 	}
 	return [...m.values()];
+}
+
+/** Dica de um bônus: de onde vem cada parte dele. */
+function origemDoEfeito(e) {
+	const linhas = e.partes.map((p) => `${esc(p.fonte ?? "")}: ${esc(textoEfeito({ ...e, valor: p.valor }))}`);
+	return `<strong>${esc(L("Beneficios.Origem"))}</strong><br>${linhas.join("<br>")}`;
+}
+
+/** Dica de um benefício que não é bônus numérico (efeito de uso, segurança). */
+const dicaSimples = (fonte) => `<strong>${esc(L("Beneficios.Origem"))}</strong><br>${esc(fonte)}`;
+
+/**
+ * Benefícios já automatizados que não entram no Efeito Ativo: efeitos de uso (escolhidos na
+ * hora de rolar) e a segurança de cômodos marcados como automáticos (guarita). Por cômodo.
+ */
+function beneficiosExtras(base) {
+	const porComodo = new Map();
+	const junto = (nome, texto, fonte) => {
+		if (!porComodo.has(nome)) porComodo.set(nome, []);
+		porComodo.get(nome).push({ texto, dica: dicaSimples(fonte) });
+	};
+	// o nome do cômodo já está no título da linha; a origem completa fica na dica
+	const semOrigem = (descricao) => descricao.replace(/\s*\([^)]*\)$/, "");
+	const usoTexto = (uso) => L("Beneficios.EfeitoUso", { descricao: semOrigem(uso.descricao) });
+	for (const c of R.construidos(base).sort((a, b) => a.vaga - b.vaga)) {
+		if (c.danificado) continue;
+		const def = COMODOS[c.id];
+		const ondeEsta = `${def.nome} (vaga ${String(c.vaga).padStart(2, "0")})`;
+		if (def.seguranca && R.comodoAutomatico(c.id)) junto(def.nome, L("Beneficios.Seguranca", { valor: def.seguranca }), ondeEsta);
+		if (def.uso) junto(def.nome, usoTexto(def.uso), ondeEsta);
+		for (const m of c.mobilias) {
+			const uso = R.usoDaMobilia(m, c.id);
+			if (uso) junto(def.nome, `${MOBILIAS[m].nome}: ${usoTexto(uso)}`, `${MOBILIAS[m].nome}, em ${ondeEsta}`);
+		}
+	}
+	return porComodo;
+}
+
+/** Tipo da base primeiro, depois os cômodos na ordem das vagas. */
+function ordenarBeneficios(base, lista) {
+	const vaga = new Map();
+	for (const c of R.construidos(base)) {
+		const nome = COMODOS[c.id].nome;
+		vaga.set(nome, Math.min(vaga.get(nome) ?? Infinity, c.vaga));
+	}
+	return lista.sort((a, b) => (vaga.get(a.origem) ?? -1) - (vaga.get(b.origem) ?? -1));
 }
 
 /* ---------------- Planta baixa ---------------- */
@@ -128,6 +182,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 			colocarComodo: JanelaBase.#aoColocarComodo,
 			editarComodo: JanelaBase.#aoEditarComodo,
 			abrirGaveta: JanelaBase.#aoAbrirGaveta,
+			liberarAcao: JanelaBase.#aoLiberarAcao,
+			liberarMover: JanelaBase.#aoLiberarMover,
 			demolir: JanelaBase.#aoDemolir,
 			moverMobilia: JanelaBase.#aoMoverMobilia,
 			fecharGaveta: JanelaBase.#aoFecharGaveta,
@@ -173,6 +229,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 	gaveta = null;
 	/** A gaveta acabou de abrir: anima só nessa renderização. */
 	#gavetaAbrindo = false;
+	/** Texto da busca da gaveta (sobrevive às renderizações; zera ao abrir outra gaveta). */
+	buscaGaveta = "";
 	/** Mobília cuja ilustração aparece no painel do cômodo. */
 	mobiliaVista = null;
 
@@ -264,7 +322,7 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 			};
 		}
 		if (!gaveta) this.gaveta = null;
-		else gaveta.abrindo = this.#gavetaAbrindo;
+		else Object.assign(gaveta, { abrindo: this.#gavetaAbrindo, busca: this.buscaGaveta });
 		this.#gavetaAbrindo = false;
 		return { painel, gaveta };
 	}
@@ -339,8 +397,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 			catalogoMob: this.gaveta === "mobilias" && livresMob > 0 ? this.#catalogoMobilia(base, n) : null,
 			moradores,
 			maxMoradores: def.moradores,
-			podeMover: gm || personagensDe().length > 0,
-			podeDemolir: base.fundada && podeReformarComodos() && (gm || personagensDe().length > 0)
+			podeMover: gm || (base.moverLiberado && personagensDe().length > 0),
+			podeDemolir: base.fundada && podeReformarComodos() && (gm || personagensDe().some((a) => !R.jaAgiu(lerAcoes(), a.id)))
 		};
 	}
 
@@ -369,22 +427,26 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 		for (const r of base.residentes) {
 			for (const f of R.beneficiosDoResidente(base, r.id).fontes) {
 				const k = f.origem;
-				if (!fontes.has(k)) fontes.set(k, { origem: f.origem, efeitos: somarEfeitos(f.efeitos).map(textoEfeito).join(", ") });
+				if (!fontes.has(k)) fontes.set(k, { origem: f.origem, efeitos: somarEfeitos(f.efeitos).map((e) => ({ texto: textoEfeito(e), dica: origemDoEfeito(e) })) });
 			}
 		}
+		// efeitos de uso e segurança automática entram junto, no cômodo de onde vêm
+		if (base.fundada) {
+			for (const [nome, extras] of beneficiosExtras(base)) {
+				if (fontes.has(nome)) fontes.get(nome).efeitos.push(...extras);
+				else fontes.set(nome, { origem: nome, efeitos: extras });
+			}
+		}
+		// lembretes: só o que o módulo não aplica sozinho
 		const lembretes = [];
 		if (base.fundada) {
 			lembretes.push({ origem: TIPOS[base.tipo].nome, texto: TIPOS[base.tipo].resumo });
 			for (const c of R.construidos(base)) {
 				if (c.danificado) continue;
 				const def = COMODOS[c.id];
-				if (!def.efeitos?.length && c.id !== "suite") lembretes.push({ origem: def.nome, texto: def.resumo });
+				if (!R.comodoAutomatico(c.id)) lembretes.push({ origem: def.nome, texto: def.resumo });
 				for (const m of c.mobilias) {
-					const mob = MOBILIAS[m];
-					if (mob.efeitos?.length || mob.porComodo?.[c.id]) continue;
-					// efeito de uso: já vai para a janela de ataque; o lembrete só avisa
-					const uso = R.usoDaMobilia(m, c.id);
-					lembretes.push({ origem: mob.nome, texto: uso ? L("Efeito.Lembrete", { descricao: uso.descricao }) : mob.resumo });
+					if (!R.mobiliaAutomatica(m, c.id)) lembretes.push({ origem: MOBILIAS[m].nome, texto: MOBILIAS[m].resumo });
 				}
 			}
 		}
@@ -394,7 +456,7 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 			residentes,
 			candidatos,
 			podeAdicionar: candidatos.length > 0,
-			beneficios: [...fontes.values()],
+			beneficios: ordenarBeneficios(base, [...fontes.values()]),
 			lembretes,
 			exterior: maxG > 0 ? {
 				gargulas: base.gargulas,
@@ -405,12 +467,31 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 				preco: ts(MOBILIAS.gargulaAnimada.preco),
 				obras: obrasG.map((o) => ({ id: o.id }))
 			} : null,
+			acoes: this.#acoesVista(meus),
+			mover: { liberado: base.moverLiberado },
 			empreendimento: base.tipo === "empreendimento" && base.fundada ? {
 				usado: base.ultimoRendimento === base.aventura,
 				bonus: R.bonusEmpreendimento(base),
 				residentes: residentes.filter((r) => r.pode)
 			} : null
 		};
+	}
+
+	/** Ação entre aventuras de cada personagem (o mestre vê os de todos os jogadores). */
+	#acoesVista(meus) {
+		const acoes = lerAcoes();
+		const fmt = new Intl.DateTimeFormat(lang(), { dateStyle: "short" });
+		const lista = meus.map((a) => {
+			const usada = acoes[a.id];
+			return {
+				id: a.id,
+				nome: a.name,
+				img: a.img ?? "icons/svg/mystery-man.svg",
+				agiu: !!usada,
+				texto: usada ? L("Acoes.Usou", { obra: usada.texto, quando: fmt.format(new Date(usada.quando)) }) : L("Acoes.Disponivel")
+			};
+		});
+		return { lista, algumaUsada: lista.some((x) => x.agiu) };
 	}
 
 	/* ---------------- Ações ---------------- */
@@ -438,6 +519,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 		const livre = this.vaga && !base?.comodos[this.vaga] && !R.obraNaVaga(base, this.vaga);
 		this.gaveta = livre ? "comodos" : null;
 		this.#gavetaAbrindo = !!livre;
+		this.#focarBusca = !!livre;
+		this.buscaGaveta = "";
 		this.render();
 	}
 
@@ -511,8 +594,29 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/** Esc fecha a gaveta antes de fechar a janela. */
+	/** Quem estava digitando na busca continua digitando depois de um redesenho. */
+	async _preRender(context, options) {
+		await super._preRender?.(context, options);
+		const ativo = document.activeElement;
+		if (ativo?.name === "buscaGaveta" && this.element?.contains(ativo)) this.#focarBusca = true;
+	}
+
 	_onRender(context, options) {
 		super._onRender?.(context, options);
+		const busca = this.element.querySelector('input[name="buscaGaveta"]');
+		if (busca) {
+			busca.addEventListener("input", () => {
+				this.buscaGaveta = busca.value;
+				this.#filtrarGaveta();
+			});
+			this.#filtrarGaveta();
+			// recém-aberta: o cursor já vai para a busca
+			if (this.#focarBusca) {
+				busca.focus({ preventScroll: true });
+				busca.setSelectionRange(busca.value.length, busca.value.length);
+			}
+		}
+		this.#focarBusca = false;
 		if (this.#escLigado) return;
 		this.#escLigado = true;
 		this.element.addEventListener("keydown", (ev) => {
@@ -523,6 +627,33 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 		});
 	}
 	#escLigado = false;
+	#focarBusca = false;
+
+	/** Esconde os itens do catálogo que não batem com a busca (sem acento, sem caixa). */
+	#filtrarGaveta() {
+		const raiz = this.element.querySelector(".t20bs-gaveta");
+		if (!raiz) return;
+		const termos = normalizar(this.buscaGaveta).split(/\s+/).filter(Boolean);
+		let visiveis = 0;
+		for (const li of raiz.querySelectorAll(".t20bs-catalogo li[data-busca]")) {
+			const texto = normalizar(li.dataset.busca);
+			const mostra = termos.every((t) => texto.includes(t));
+			li.hidden = !mostra;
+			if (mostra) visiveis++;
+		}
+		const vazia = raiz.querySelector(".t20bs-gaveta-vazia");
+		if (vazia) vazia.hidden = visiveis > 0;
+	}
+
+	/** Mestre: libera um personagem (ou todos) para agir de novo. */
+	static async #aoLiberarAcao(_ev, alvo) {
+		await this.#pedir("liberarAcao", { actorId: alvo.dataset.ator || null });
+	}
+
+	/** Mestre: libera ou bloqueia a mudança de mobílias nesta base. */
+	static async #aoLiberarMover() {
+		await this.#pedir("liberarMover", { liberado: !this.base?.moverLiberado });
+	}
 
 	/** Reforma de cômodo: demole o da vaga e abre o catálogo para escolher o novo. */
 	static async #aoDemolir() {
@@ -555,6 +686,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.vaga = n;
 		this.gaveta = "comodos";
 		this.#gavetaAbrindo = true;
+		this.#focarBusca = true;
+		this.buscaGaveta = "";
 		this.render();
 	}
 
@@ -596,6 +729,8 @@ export class JanelaBase extends HandlebarsApplicationMixin(ApplicationV2) {
 	static #aoAbrirGaveta(_ev, alvo) {
 		this.gaveta = alvo.dataset.gaveta;
 		this.#gavetaAbrindo = true;
+		this.#focarBusca = true;
+		this.buscaGaveta = "";
 		this.render();
 	}
 

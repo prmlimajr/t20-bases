@@ -57,20 +57,20 @@
 			</div>
 			<p class="t20bs-texto-suave">{{porte.proximo}}</p>
 		</article>
-		<article class="t20bs-cartao-info seguranca" data-tooltip="{{seguranca.dica}}" data-tooltip-direction="DOWN">
+		<article class="t20bs-cartao-info centralizado" data-tooltip="{{seguranca.dica}}" data-tooltip-direction="DOWN">
 			<p class="t20bs-rotulo"><i class="fa-solid fa-shield-halved"></i> {{localize "T20BS.Seguranca.Rotulo"}}</p>
 			<h2 class="t20bs-numero">{{seguranca.total}}</h2>
 		</article>
-		<article class="t20bs-cartao-info">
-			<p class="t20bs-rotulo"><i class="fa-regular fa-gem"></i> {{localize "T20BS.Manutencao.Rotulo"}}</p>
+		<article class="t20bs-cartao-info centralizado">
 			<div class="t20bs-cartao-titulo">
-				<h2 class="t20bs-numero">{{manutencao.valor}}</h2>
+				<p class="t20bs-rotulo"><i class="fa-regular fa-gem"></i> {{localize "T20BS.Manutencao.Rotulo"}}</p>
 				{{#if manutencao.obra}}
-				<button type="button" class="t20bs-botao ouro t20bs-cartao-acao" data-action="abrirObra" data-obra="{{manutencao.obra}}" data-tooltip="T20BS.Manutencao.EmAberto"><i class="fa-solid fa-coins"></i> {{localize "T20BS.Obra.Abrir"}}</button>
+				<button type="button" class="t20bs-botao ouro t20bs-cartao-acao so-icone" data-action="abrirObra" data-obra="{{manutencao.obra}}" aria-label="{{localize 'T20BS.Manutencao.EmAberto'}}" data-tooltip="T20BS.Manutencao.EmAberto"><i class="fa-solid fa-coins"></i></button>
 				{{else if gm}}
-				<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="cobrar" data-tooltip="T20BS.Manutencao.Cobrar"><i class="fa-solid fa-coins"></i> {{localize "T20BS.Manutencao.CobrarCurto"}}</button>
+				<button type="button" class="t20bs-botao t20bs-cartao-acao so-icone" data-action="cobrar" aria-label="{{localize 'T20BS.Manutencao.Cobrar'}}" data-tooltip="T20BS.Manutencao.Cobrar"><i class="fa-solid fa-coins"></i></button>
 				{{/if}}
 			</div>
+			<h2 class="t20bs-numero">{{manutencao.valor}}</h2>
 		</article>
 	</section>
 
@@ -267,11 +267,16 @@
 		</div>
 		<button type="button" class="t20bs-botao" data-action="fecharGaveta" data-tooltip="T20BS.Gaveta.Fechar"><i class="fa-solid fa-xmark"></i></button>
 	</header>
+	<div class="t20bs-gaveta-busca">
+		<i class="fa-solid fa-magnifying-glass"></i>
+		<input type="search" name="buscaGaveta" value="{{gaveta.busca}}" placeholder="{{localize 'T20BS.Gaveta.Buscar'}}" aria-label="{{localize 'T20BS.Gaveta.Buscar'}}" autocomplete="off" spellcheck="false">
+	</div>
 	<div class="t20bs-gaveta-lista">
+		<p class="t20bs-texto-suave t20bs-gaveta-vazia" hidden>{{localize "T20BS.Gaveta.NadaEncontrado"}}</p>
 		{{#if gaveta.comodos}}
 		<ul class="t20bs-catalogo">
 			{{#each gaveta.catalogo}}
-			<li class="{{#unless pode}}bloqueado{{/unless}}">
+			<li class="{{#unless pode}}bloqueado{{/unless}}" data-busca="{{nome}} {{resumo}}">
 				<span class="t20bs-ico comodo" style="{{t20bsMascara icone}}"></span>
 				<div class="t20bs-catalogo-texto">
 					<strong>{{nome}}</strong>
@@ -287,7 +292,7 @@
 		{{else}}
 		<ul class="t20bs-catalogo">
 			{{#each gaveta.catalogo}}
-			<li class="com-imagem {{#unless pode}}bloqueado{{/unless}}">
+			<li class="com-imagem {{#unless pode}}bloqueado{{/unless}}" data-busca="{{nome}} {{resumo}}">
 				<img class="t20bs-catalogo-img" src="{{imagem}}" alt="" loading="lazy">
 				<div class="t20bs-catalogo-texto">
 					<strong><span class="t20bs-ico mobilia" style="{{t20bsMascara icone}}"></span> {{nome}} <em>{{preco}}</em></strong>

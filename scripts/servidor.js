@@ -45,6 +45,19 @@ export const tibaresDe = (actor) => R.emTS(actor?.system?.dinheiro ?? {});
 
 /* ---------------- Gravação ---------------- */
 
+/** Personagens que já usaram a ação entre aventuras. */
+export const lerAcoes = () => foundry.utils.deepClone(game.settings.get(MODULE_ID, CFG.acoes) ?? {});
+
+async function gravarAcoes(acoes) {
+	await game.settings.set(MODULE_ID, CFG.acoes, acoes);
+}
+
+/** O personagem ainda pode agir? (o mestre pode rolar por quem já agiu: é a permissão dele) */
+function conferirAcao(user, actorId, nome) {
+	if (user.isGM) return;
+	if (R.jaAgiu(lerAcoes(), actorId)) falha("JaAgiu", { nome: nome ?? game.actors.get(actorId)?.name ?? "" });
+}
+
 async function gravar(base) {
 	const todas = foundry.utils.deepClone(game.settings.get(MODULE_ID, CFG.bases) ?? {});
 	todas[base.id] = base;
@@ -105,6 +118,9 @@ function conferirBolsas(obra) {
 	}
 }
 
+/** Face do d20 que valeu (a primeira ativa). */
+export const faceDoD20 = (roll) => roll.dice[0]?.results?.find((r) => r.active !== false)?.result ?? null;
+
 /** Lê uma rolagem enviada pelo cliente e confere que é um d20. */
 function lerRolagem(dados) {
 	let roll;
@@ -128,35 +144,104 @@ const CAMINHO = {
 	pm: () => "system.attributes.pm.bonus.total",
 	deslocamento: () => "system.attributes.movement.walk.bonus",
 	carga: () => "system.attributes.carga.bonus",
-	rd: (k) => `system.tracos.resistencias.${k}.bonus`
+	rd: (k) => `system.tracos.resistencias.${k}.bonus`,
+	vestido: () => "system.equipamentos.limiteVestido"
 };
 
-const mudancasDoEfeito = (mudancas) =>
+/**
+ * O sistema só soma `pv.bonus.total` / `pm.bonus.total` quando calcula os pontos pelo nível
+ * (ficha com classe e sem configuração manual). Nos outros casos ele mantém o máximo digitado
+ * e ignora o bônus: aí o efeito soma direto no máximo.
+ */
+function pontosManuais(ator) {
+	if (!ator) return false;
+	if (ator.getFlag?.("tormenta20", "lvlconfig")?.manual) return true;
+	return !(Number(ator.system?.attributes?.nivel?.value) > 0);
+}
+
+/**
+ * Mudanças do efeito principal. Valores positivos vão com sinal ("+3"): o Foundry v14 passa o
+ * valor por JSON.parse ao carregar ("3" vira o número 3) e o sistema Tormenta20 pula, no
+ * detalhamento da ficha (`modifiedFields`), mudanças cujo valor seja o número 3 ou 4 (confunde
+ * com o antigo `mode`): o +3 de PV entrava mas sumia da lista de origens. "+3" não vira número
+ * e o sistema e o Foundry o avaliam como rolagem (= 3).
+ *
+ * Com PV/PM manuais, o bônus entra no máximo (para valer) e também em `bonus.total`, que nesse
+ * caso o sistema não soma, mas é o campo que a dica de PV/PM da ficha lista como origem.
+ */
+const mudancasDoEfeito = (mudancas, ator) =>
 	mudancas
 		.filter((m) => CAMINHO[m.alvo])
-		.map((m) => ({ key: CAMINHO[m.alvo](m.chave), value: String(m.valor), type: "add", phase: "initial", priority: null }));
+		.flatMap((m) => {
+			const value = Number(m.valor) > 0 ? `+${Number(m.valor)}` : String(m.valor);
+			const mudanca = (key) => ({ key, value, type: "add", phase: "initial", priority: null });
+			const chave = CAMINHO[m.alvo](m.chave);
+			if (["pv", "pm"].includes(m.alvo) && pontosManuais(ator)) return [mudanca(`system.attributes.${m.alvo}.max`), mudanca(chave)];
+			return [mudanca(chave)];
+		});
 
+/** Compara chave e valor como texto (um 3 numérico gravado antes difere de "+3" e é regravado). */
 const assinatura = (changes) => JSON.stringify((changes ?? []).map((c) => [c.key, String(c.value)]).sort());
 
-/** Efeito de uso (opção na janela de ataque) no formato do sistema Tormenta20. */
-const dadosDoUso = (base, uso) => ({
+/**
+ * Nomes das perícias a que o efeito de uso se restringe. O sistema compara com o rótulo da
+ * perícia na hora de rolar (`abilityUse.names`), que pode estar como chave de tradução
+ * ("T20.SkillVont") ou já traduzido ("Vontade"): vão os dois. "oficios" = todos os Ofícios do
+ * personagem (os do sistema e os personalizados, cujo rótulo começa com "Ofício").
+ */
+function nomesDasPericias(ator, pericias) {
+	if (!pericias) return [];
+	const nomes = new Set();
+	const somar = (rotulo) => {
+		if (!rotulo) return;
+		nomes.add(rotulo);
+		nomes.add(game.i18n.localize(rotulo));
+	};
+	const config = CONFIG.T20?.pericias ?? {};
+	const daFicha = ator?.system?.pericias ?? {};
+	if (pericias === "oficios") {
+		const oficio = game.i18n.localize("T20.SkillOfic") || "Ofício";
+		const ehOficio = (id, rotulo) => CONFIG.T20?.oficios?.has?.(id) || game.i18n.localize(rotulo ?? "").startsWith(oficio);
+		for (const [id, p] of Object.entries(config)) if (id !== "ofic" && ehOficio(id, p?.label)) somar(p.label);
+		for (const [id, p] of Object.entries(daFicha)) if (id !== "ofic" && ehOficio(id, p?.label)) somar(p.label);
+	} else {
+		for (const id of pericias) {
+			somar(config[id]?.label);
+			somar(daFicha[id]?.label);
+		}
+	}
+	return [...nomes].filter(Boolean).sort();
+}
+
+/** Efeito de uso (opção na janela de ataque, perícia ou magia) no formato do sistema Tormenta20. */
+const dadosDoUso = (base, uso, ator) => ({
 	name: uso.nome,
-	img: caminho(`assets/icones/mobilias/${uso.mobilia}.svg`),
+	img: caminho(`assets/icones/${uso.icone}.svg`),
 	description: `<p>${foundry.utils.escapeHTML(uso.descricao)}</p><p><em>${foundry.utils.escapeHTML(L("Efeito.Uso", { base: base.nome }))}</em></p>`,
 	system: {
 		onuse: true,
-		abilityUse: { description: uso.descricao, automatic: false, aumenta: false, custo: null, names: [], types: uso.tipos },
+		abilityUse: {
+			description: uso.descricao,
+			automatic: false,
+			aumenta: false,
+			custo: uso.custo ?? null,
+			names: nomesDasPericias(ator, uso.pericias),
+			types: uso.tipos
+		},
 		changes: uso.mudancas.map((m) => ({ key: m.key, value: String(m.valor), type: "add", phase: "initial", priority: null }))
 	},
 	flags: { [MODULE_ID]: { [FLAG_EFEITO]: base.id, [FLAG_USO]: uso.chave } }
 });
 
-const assinaturaUso = (d) => JSON.stringify([d.name, d.system.abilityUse.description, [...d.system.abilityUse.types].sort(), assinatura(d.system.changes)]);
+const assinaturaUso = (d) => {
+	const u = d.system.abilityUse;
+	return JSON.stringify([d.name, u.description, [...u.types].sort(), [...(u.names ?? [])].sort(), u.custo ?? null, assinatura(d.system.changes)]);
+};
 
 /**
  * Cria, atualiza ou remove os efeitos da base em cada personagem:
  * - "Base: <nome>": os bônus numéricos (Efeito Ativo comum);
- * - um efeito de uso por mobília que dá um (ex.: Criatura Empalhada, +2 no dano ao atacar).
+ * - um efeito de uso por cômodo ou mobília que dá um (ex.: Criatura Empalhada, +2 no dano ao atacar).
  */
 export async function sincronizarEfeitos() {
 	if (!souMestreAtivo()) return;
@@ -166,8 +251,8 @@ export async function sincronizarEfeitos() {
 			if (desejado.has(r.id)) continue; // benefícios de estruturas não se acumulam: vale a primeira base
 			desejado.set(r.id, {
 				base,
-				changes: mudancasDoEfeito(R.beneficiosDoResidente(base, r.id).mudancas),
-				usos: R.efeitosDeUso(base, r.id).map((u) => dadosDoUso(base, u))
+				changes: mudancasDoEfeito(R.beneficiosDoResidente(base, r.id).mudancas, game.actors.get(r.id)),
+				usos: R.efeitosDeUso(base, r.id).map((u) => dadosDoUso(base, u, game.actors.get(r.id)))
 			});
 		}
 	}
@@ -207,7 +292,7 @@ async function sincronizarPrincipal(ator, atuais, quer) {
 	}
 }
 
-/** Um efeito de uso por chave (vaga:mobília); some quando a mobília sai ou o personagem se muda. */
+/** Um efeito de uso por chave (vaga:mobília ou vaga:cômodo); some quando a mobília sai ou o personagem se muda. */
 async function sincronizarUsos(ator, atuais, usos) {
 	const porChave = new Map(usos.map((u) => [`${u.flags[MODULE_ID][FLAG_EFEITO]}|${u.flags[MODULE_ID][FLAG_USO]}`, u]));
 	const apagar = [];
@@ -220,9 +305,20 @@ async function sincronizarUsos(ator, atuais, usos) {
 			continue;
 		}
 		vistos.add(k);
-		const atual = { name: e.name, system: { abilityUse: { description: e.system?.abilityUse?.description, types: [...(e.system?.abilityUse?.types ?? [])] }, changes: e.system?.changes } };
+		const au = e.system?.abilityUse ?? {};
+		const atual = { name: e.name, system: { abilityUse: { description: au.description, types: [...(au.types ?? [])], names: [...(au.names ?? [])], custo: au.custo ?? null }, changes: e.system?.changes } };
 		if (assinaturaUso(atual) !== assinaturaUso(u)) {
-			await e.update({ name: u.name, description: u.description, "system.abilityUse.description": u.system.abilityUse.description, "system.abilityUse.types": u.system.abilityUse.types, "system.changes": u.system.changes });
+			const a = u.system.abilityUse;
+			await e.update({
+				name: u.name,
+				img: u.img,
+				description: u.description,
+				"system.abilityUse.description": a.description,
+				"system.abilityUse.types": a.types,
+				"system.abilityUse.names": a.names,
+				"system.abilityUse.custo": a.custo,
+				"system.changes": u.system.changes
+			});
 		}
 	}
 	if (apagar.length) await ator.deleteEmbeddedDocuments("ActiveEffect", apagar);
@@ -299,6 +395,7 @@ export function registrarTratadores() {
 		const obra = R.obraPorId(base, obraId);
 		if (actorId) {
 			const ator = atorDe(user, actorId);
+			if (R.gastaAcao(obra)) conferirAcao(user, actorId, ator.name);
 			if (obra.responsavel && obra.responsavel.actorId !== actorId && !user.isGM) {
 				const atual = game.actors.get(obra.responsavel.actorId);
 				if (atual && !atual.testUserPermission(user, "OWNER")) falha("JaTemResponsavel", { nome: obra.responsavel.nome });
@@ -325,7 +422,10 @@ export function registrarTratadores() {
 		const base = baseOuFalha(baseId);
 		const obra = R.obraPorId(base, obraId);
 		if (!R.pronta(obra)) falha("ObraIncompleta");
-		if (obra.teste) atorDe(user, obra.responsavel.actorId);
+		if (obra.teste) {
+			atorDe(user, obra.responsavel.actorId);
+			conferirAcao(user, obra.responsavel.actorId, obra.responsavel.nome);
+		}
 		conferirBolsas(obra);
 		return true;
 	});
@@ -335,11 +435,16 @@ export function registrarTratadores() {
 		const obra = R.obraPorId(base, obraId);
 		if (!obra.responsavel) falha("ObraIncompleta");
 		atorDe(user, obra.responsavel.actorId);
-		const total = lerRolagem(roll).total;
-		const r = R.concluirTeste(base, obraId, total, ctx());
+		conferirAcao(user, obra.responsavel.actorId, obra.responsavel.nome);
+		const rolagem = lerRolagem(roll);
+		const total = rolagem.total;
+		const natural = faceDoD20(rolagem);
+		const r = R.concluirTeste(base, obraId, total, ctx(), natural);
 		await cobrar(r.cobrancas);
 		await gravar(r.base);
-		return { sucesso: r.sucesso, total, cd: obra.cd };
+		// passou ou falhou, a ação foi feita
+		if (R.gastaAcao(obra)) await gravarAcoes(R.gastarAcao(lerAcoes(), obra.responsavel.actorId, { texto: R.descreverObra(base, obra), base: base.nome }, ctx()));
+		return { sucesso: r.sucesso, automatico: r.automatico, natural, total, cd: obra.cd };
 	});
 
 	registrarTratador("pagarObra", async ({ baseId, obraId }, user) => {
@@ -390,7 +495,11 @@ export function registrarTratadores() {
 	registrarTratador("demolirComodo", async ({ baseId, vaga }, user) => {
 		if (!user.isGM) {
 			if (!podeReformarComodos(user)) falha("ReformaComodoDesligada");
-			if (!personagensDe(user).length) falha("SemPersonagem");
+			const meus = personagensDe(user);
+			if (!meus.length) falha("SemPersonagem");
+			// reformar um cômodo é uma ação: precisa de um personagem que ainda possa agir
+			const acoes = lerAcoes();
+			if (meus.every((a) => R.jaAgiu(acoes, a.id))) falha("SemAcao");
 		}
 		const base = baseOuFalha(baseId);
 		if (!user.isGM && !base.visivel) falha("BaseInexistente");
@@ -404,8 +513,21 @@ export function registrarTratadores() {
 		if (!user.isGM) {
 			if (!base.visivel) falha("BaseInexistente");
 			if (!personagensDe(user).length) falha("SemPersonagem");
+			if (!base.moverLiberado) falha("MoverBloqueado");
 		}
 		await gravar(R.moverMobilia(base, origem, destino, mobilia, ctx(), user.isGM ? "" : user.name));
+	});
+
+	registrarTratador("liberarAcao", async ({ actorId }, user) => {
+		soMestre(user);
+		await gravarAcoes(R.liberarAcao(lerAcoes(), actorId || null));
+	});
+
+	registrarTratador("liberarMover", async ({ baseId, liberado }, user) => {
+		soMestre(user);
+		const base = baseOuFalha(baseId);
+		base.moverLiberado = !!liberado;
+		await gravar(base);
 	});
 
 	registrarTratador("adicionarMobilia", async ({ baseId, vaga, mobilia }, user) => {
