@@ -1,0 +1,33 @@
+<div class="t20bs-lista t20bs-rolagem">
+	<header class="t20bs-lista-topo">
+		<div>
+			<p class="t20bs-sobretitulo">{{localize "T20BS.Lista.Sobre"}}</p>
+			<h1>{{localize "T20BS.Bases"}}</h1>
+		</div>
+		{{#if gm}}<button type="button" class="t20bs-botao ouro" data-action="criar"><i class="fa-solid fa-plus"></i> {{localize "T20BS.NovaBase"}}</button>{{/if}}
+	</header>
+	{{#if vazia}}
+	<p class="t20bs-vazio">{{#if gm}}{{localize "T20BS.Lista.VaziaMestre"}}{{else}}{{localize "T20BS.Lista.Vazia"}}{{/if}}</p>
+	{{/if}}
+	<div class="t20bs-lista-grade">
+		{{#each bases}}
+		<article class="t20bs-base-card" data-base="{{id}}" data-action="abrir">
+			<div class="t20bs-base-card-img">{{#if imagem}}<img src="{{imagem}}" alt="">{{else}}<i class="fa-solid fa-chess-rook"></i>{{/if}}</div>
+			<div class="t20bs-base-card-texto">
+				<p class="t20bs-rotulo ouro">{{#if grupo}}{{grupo}}{{else}}{{tipo}}{{/if}}</p>
+				<h2>{{nome}}</h2>
+				<p class="t20bs-texto-suave">{{tipo}} · {{porte}} · {{localize "T20BS.Comodos"}} {{comodos}}</p>
+				<p class="t20bs-base-card-info">
+					<span><i class="fa-solid fa-shield-halved"></i> {{seguranca}}</span>
+					<span><i class="fa-regular fa-gem"></i> {{manutencao}}</span>
+					<span><i class="fa-solid fa-users"></i> {{residentes}}</span>
+					{{#if obras}}<span class="ouro"><i class="fa-solid fa-hammer"></i> {{obras}}</span>{{/if}}
+					{{#if oculta}}<span><i class="fa-solid fa-eye-slash"></i></span>{{/if}}
+					{{#if naoFundada}}<span class="ouro"><i class="fa-solid fa-trowel-bricks"></i></span>{{/if}}
+				</p>
+			</div>
+			{{#if @root.gm}}<button type="button" class="t20bs-botao fantasma" data-action="excluir" data-tooltip="T20BS.Excluir.Titulo"><i class="fa-solid fa-trash"></i></button>{{/if}}
+		</article>
+		{{/each}}
+	</div>
+</div>

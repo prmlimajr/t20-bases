@@ -1,0 +1,118 @@
+<div class="t20bs-obra">
+{{#if encerrada}}
+	<p class="t20bs-vazio"><i class="fa-solid fa-check"></i> {{localize "T20BS.Obra.Encerrada"}}</p>
+{{else if carregando}}
+	<p class="t20bs-vazio"><i class="fa-solid fa-spinner fa-spin"></i></p>
+{{else}}
+	{{#if obra.imagem}}<figure class="t20bs-obra-imagem"><img src="{{obra.imagem}}" alt="" draggable="false"></figure>{{/if}}
+	<header class="t20bs-obra-topo">
+		<span class="t20bs-obra-icone">{{#if obra.icone.img}}<span class="t20bs-ico {{obra.icone.classe}}" style="{{t20bsMascara obra.icone.img}}"></span>{{else}}<i class="{{obra.icone.fa}}"></i>{{/if}}</span>
+		<div>
+			<p class="t20bs-rotulo ouro">{{base.nome}}</p>
+			<h2>{{obra.titulo}}</h2>
+			{{#if obra.detalhe}}<p class="t20bs-texto-suave">{{obra.detalhe}}</p>{{/if}}
+		</div>
+	</header>
+
+	{{#unless obra.aprovada}}
+	<div class="t20bs-aviso t20bs-obra-aviso">
+		<i class="fa-solid fa-scale-balanced"></i>
+		<span>{{localize "T20BS.Obra.AguardaAprovacao"}}</span>
+		{{#if gm}}<button type="button" class="t20bs-botao ouro" data-action="aprovar"><i class="fa-solid fa-check"></i> {{localize "T20BS.Obra.Aprovar"}}</button>{{/if}}
+	</div>
+	{{/unless}}
+	{{#if obra.perdidos}}
+	<div class="t20bs-aviso perigo t20bs-obra-aviso"><i class="fa-solid fa-house-crack"></i><span>{{localize "T20BS.Reforma.Perde" comodos=obra.perdidos}}</span></div>
+	{{/if}}
+
+	{{!-- Valores --}}
+	<section class="t20bs-obra-valores">
+		<div><span class="t20bs-rotulo">{{localize "T20BS.Obra.Custo"}}</span><strong>{{obra.custo}}</strong></div>
+		{{#if obra.teste}}<div><span class="t20bs-rotulo">{{localize "T20BS.Obra.CD"}}</span><strong>{{obra.cd}}</strong></div>{{/if}}
+		<div><span class="t20bs-rotulo">{{localize "T20BS.Obra.Arrecadado"}}</span><strong class="{{#if obra.completa}}ok{{/if}}">{{obra.pago}}</strong></div>
+		<div><span class="t20bs-rotulo">{{localize "T20BS.Obra.Falta"}}</span><strong>{{obra.falta}}</strong></div>
+	</section>
+	<div class="t20bs-barra grande"><span style="width:{{obra.pct}}%"></span></div>
+
+	{{!-- Teste --}}
+	{{#if obra.teste}}
+	<section class="t20bs-obra-secao">
+		<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Obra.Teste"}}{{#if obra.tentativas}} <em class="t20bs-texto-suave">· {{localize "T20BS.Obra.Tentativas" n=obra.tentativas}}</em>{{/if}}</h3>
+		<div class="t20bs-obra-teste">
+			{{#if gm}}
+			<label>{{localize "T20BS.Obra.Pericia"}}
+				<select name="pericia">{{#each pericias}}<option value="{{id}}" {{#if ativa}}selected{{/if}}>{{nome}}</option>{{/each}}</select>
+			</label>
+			<label>{{localize "T20BS.Obra.Bonus"}}
+				<input type="number" name="bonus" value="{{obra.bonus}}" step="1" data-tooltip="T20BS.Obra.BonusDica">
+			</label>
+			{{else}}
+			<p><span class="t20bs-rotulo">{{localize "T20BS.Obra.Pericia"}}</span> <strong>{{obra.pericia}}</strong>{{#if obra.bonus}} <span class="t20bs-texto-suave">({{localize "T20BS.Obra.Bonus"}} {{obra.bonus}})</span>{{/if}}</p>
+			{{/if}}
+		</div>
+		<div class="t20bs-responsavel">
+			{{#if responsavel}}
+			<img src="{{responsavel.img}}" alt="">
+			<div>
+				<span class="t20bs-rotulo">{{localize "T20BS.Obra.Responsavel"}}</span>
+				<strong>{{responsavel.nome}}</strong>
+				<span class="t20bs-texto-suave">{{obra.pericia}} +{{responsavel.valor}}</span>
+			</div>
+			{{#if responsavel.meu}}<button type="button" class="t20bs-botao fantasma" data-action="largar" data-tooltip="T20BS.Obra.Largar"><i class="fa-solid fa-xmark"></i></button>{{else if gm}}<button type="button" class="t20bs-botao fantasma" data-action="largar" data-tooltip="T20BS.Obra.Largar"><i class="fa-solid fa-xmark"></i></button>{{/if}}
+			{{else}}
+			<i class="fa-solid fa-user-plus t20bs-responsavel-vazio"></i>
+			<div><span class="t20bs-texto-suave">{{localize "T20BS.Obra.SemResponsavel"}}</span></div>
+			{{/if}}
+			{{#if podeAssumir}}<button type="button" class="t20bs-botao ouro" data-action="assumir"><i class="fa-solid fa-hand"></i> {{localize "T20BS.Obra.Assumir"}}</button>{{/if}}
+		</div>
+	</section>
+	{{/if}}
+
+	{{!-- Contribuições --}}
+	<section class="t20bs-obra-secao">
+		<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Obra.Contribuicoes"}}</h3>
+		<ul class="t20bs-contribuicoes">
+			{{#each contribuicoes}}
+			<li>
+				<img src="{{img}}" alt=""><span>{{nome}}</span><strong>{{valor}}</strong>
+				{{#if pode}}<button type="button" class="t20bs-botao fantasma" data-action="retirar" data-ator="{{actorId}}" data-tooltip="T20BS.Obra.Retirar"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+			</li>
+			{{else}}
+			<li class="t20bs-texto-suave">{{localize "T20BS.Obra.NinguemContribuiu"}}</li>
+			{{/each}}
+		</ul>
+		{{#if temPersonagem}}
+		<div class="t20bs-contribuir">
+			<select name="ator">{{#each personagens}}<option value="{{id}}" {{#if ativo}}selected{{/if}}>{{nome}} · {{bolsa}}</option>{{/each}}</select>
+			{{#if podeContribuir}}
+			<input type="number" name="valor" min="1" max="{{maximo}}" step="1" value="{{sugestao}}">
+			<button type="button" class="t20bs-botao ouro" data-action="contribuir" {{#if ocupado}}disabled{{/if}}><i class="fa-solid fa-coins"></i> {{#if minha}}{{localize "T20BS.Obra.Alterar"}}{{else}}{{localize "T20BS.Obra.Contribuir"}}{{/if}}</button>
+			{{/if}}
+		</div>
+		<p class="t20bs-dica">{{localize "T20BS.Obra.ContribuirDica"}}</p>
+		{{/if}}
+	</section>
+
+	{{!-- Conclusão --}}
+	<footer class="t20bs-obra-rodape">
+		{{#if podeCancelar}}
+		<button type="button" class="t20bs-botao fantasma" data-action="cancelar"><i class="fa-solid fa-ban"></i> {{localize "T20BS.Obra.Cancelar"}}</button>
+		{{/if}}
+		{{#if gm}}
+		{{#if obra.manutencao}}<button type="button" class="t20bs-botao perigo" data-action="recusar"><i class="fa-solid fa-house-crack"></i> {{localize "T20BS.Obra.Recusar"}}</button>{{/if}}
+		{{/if}}
+		<span class="t20bs-espaco"></span>
+		{{#if obra.teste}}
+		<button type="button" class="t20bs-botao ouro grande" data-action="rolar" {{#unless podeRolar}}disabled{{/unless}} {{#if ocupado}}disabled{{/if}}
+			data-tooltip="{{#unless obra.aprovada}}{{localize 'T20BS.Obra.AguardaAprovacao'}}{{else if esperaResponsavel}}{{localize 'T20BS.Obra.EsperaResponsavel'}}{{else unless obra.completa}}{{localize 'T20BS.Obra.EsperaValor'}}{{/unless}}">
+			<i class="fa-solid fa-dice-d20"></i> {{localize "T20BS.Obra.Rolar"}}
+		</button>
+		{{else}}
+		<button type="button" class="t20bs-botao ouro grande" data-action="pagar" {{#unless podePagar}}disabled{{/unless}} {{#if ocupado}}disabled{{/if}}
+			data-tooltip="{{#unless obra.completa}}{{localize 'T20BS.Obra.EsperaValor'}}{{/unless}}">
+			<i class="fa-solid fa-coins"></i> {{localize "T20BS.Obra.Pagar"}}
+		</button>
+		{{/if}}
+	</footer>
+{{/if}}
+</div>

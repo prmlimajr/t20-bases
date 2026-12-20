@@ -1,0 +1,307 @@
+<div class="t20bs-base-raiz">
+<div class="t20bs-base t20bs-rolagem">
+{{#if semBase}}
+	<p class="t20bs-vazio">{{localize "T20BS.BaseInexistente"}}</p>
+{{else}}
+	{{!-- Cabeçalho com ilustração --}}
+	<header class="t20bs-hero {{#if imagem}}com-imagem{{/if}}">
+		{{#if imagem}}<img class="t20bs-hero-img" src="{{imagem}}" alt="" draggable="false">{{/if}}
+		<div class="t20bs-hero-texto">
+			<p class="t20bs-sobretitulo">{{sobre}}</p>
+			<h1>{{base.nome}}</h1>
+			{{#if base.descricao}}<p class="t20bs-subtitulo">{{base.descricao}}</p>{{/if}}
+		</div>
+		<div class="t20bs-hero-botoes">
+			<button type="button" class="t20bs-botao t20bs-hero-botao" data-action="registro"><i class="fa-solid fa-scroll"></i> {{localize "T20BS.Registro.Botao"}}{{#if registroTotal}} <span class="t20bs-contador">{{registroTotal}}</span>{{/if}}</button>
+			{{#if gm}}
+			<button type="button" class="t20bs-botao t20bs-hero-botao" data-action="editarBase"><i class="fa-solid fa-pen"></i> {{localize "T20BS.EditarBase"}}</button>
+			{{/if}}
+		</div>
+	</header>
+
+	{{#if naoFundada}}
+	<div class="t20bs-aviso">
+		<i class="fa-solid fa-trowel-bricks"></i>
+		<span>{{localize "T20BS.Fundacao.Aviso"}}</span>
+		{{#if obraFundacao}}
+		<button type="button" class="t20bs-botao ouro" data-action="abrirObra" data-obra="{{obraFundacao}}">{{localize "T20BS.Obra.Abrir"}}</button>
+		{{else}}
+		<button type="button" class="t20bs-botao ouro" data-action="fundar">{{localize "T20BS.Fundacao.Iniciar"}}</button>
+		{{/if}}
+	</div>
+	{{/if}}
+
+	{{!-- Cartões: título e ação na mesma linha --}}
+	<section class="t20bs-cartoes">
+		<article class="t20bs-cartao-info">
+			<p class="t20bs-rotulo"><i class="fa-regular fa-object-group"></i> {{localize "T20BS.Tipo"}}</p>
+			<div class="t20bs-cartao-titulo">
+				<h2>{{tipo.nome}}</h2>
+				{{#if tipo.obraReforma}}
+				<button type="button" class="t20bs-botao ouro t20bs-cartao-acao" data-action="reformar" data-tooltip="T20BS.Reforma.EmAndamento"><i class="fa-solid fa-hammer"></i> {{localize "T20BS.Reforma.EmAndamentoCurto"}}</button>
+				{{else if tipo.podeReformar}}
+				<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="reformar" data-tooltip="{{tipo.reforma}}"><i class="fa-solid fa-trowel-bricks"></i> {{localize "T20BS.Reforma.Botao"}}</button>
+				{{/if}}
+			</div>
+			<p class="t20bs-texto-suave">{{tipo.resumo}}</p>
+		</article>
+		<article class="t20bs-cartao-info">
+			<p class="t20bs-rotulo"><i class="fa-regular fa-object-group"></i> {{localize "T20BS.Porte.Rotulo"}}</p>
+			<div class="t20bs-cartao-titulo">
+				<h2>{{porte.nome}}</h2>
+				{{#if porte.obraAmpliacao}}
+				<button type="button" class="t20bs-botao ouro t20bs-cartao-acao" data-action="abrirObra" data-obra="{{porte.obraAmpliacao}}" data-tooltip="T20BS.Porte.EmObra"><i class="fa-solid fa-hammer"></i> {{localize "T20BS.Porte.EmObraCurto"}}</button>
+				{{else if porte.podeAmpliar}}
+				<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="ampliar"><i class="fa-solid fa-up-right-and-down-left-from-center"></i> {{localize "T20BS.Porte.Ampliar"}}</button>
+				{{/if}}
+			</div>
+			<p class="t20bs-texto-suave">{{porte.proximo}}</p>
+		</article>
+		<article class="t20bs-cartao-info seguranca" data-tooltip="{{seguranca.dica}}" data-tooltip-direction="DOWN">
+			<p class="t20bs-rotulo"><i class="fa-solid fa-shield-halved"></i> {{localize "T20BS.Seguranca.Rotulo"}}</p>
+			<h2 class="t20bs-numero">{{seguranca.total}}</h2>
+		</article>
+		<article class="t20bs-cartao-info">
+			<p class="t20bs-rotulo"><i class="fa-regular fa-gem"></i> {{localize "T20BS.Manutencao.Rotulo"}}</p>
+			<div class="t20bs-cartao-titulo">
+				<h2 class="t20bs-numero">{{manutencao.valor}}</h2>
+				{{#if manutencao.obra}}
+				<button type="button" class="t20bs-botao ouro t20bs-cartao-acao" data-action="abrirObra" data-obra="{{manutencao.obra}}" data-tooltip="T20BS.Manutencao.EmAberto"><i class="fa-solid fa-coins"></i> {{localize "T20BS.Obra.Abrir"}}</button>
+				{{else if gm}}
+				<button type="button" class="t20bs-botao t20bs-cartao-acao" data-action="cobrar" data-tooltip="T20BS.Manutencao.Cobrar"><i class="fa-solid fa-coins"></i> {{localize "T20BS.Manutencao.CobrarCurto"}}</button>
+				{{/if}}
+			</div>
+		</article>
+	</section>
+
+	{{#if obras.length}}
+	<section class="t20bs-obras">
+		<p class="t20bs-rotulo">{{localize "T20BS.Obras"}}</p>
+		<div class="t20bs-obras-lista">
+			{{#each obras}}
+			<button type="button" class="t20bs-obra-chip {{#if pronta}}pronta{{/if}}" data-action="abrirObra" data-obra="{{id}}">
+				<i class="fa-solid {{icone}}"></i>
+				<span class="t20bs-obra-chip-texto">{{titulo}}</span>
+				<span class="t20bs-obra-chip-valor">{{pago}} / {{custo}}</span>
+				<span class="t20bs-barra"><span style="width:{{pct}}%"></span></span>
+			</button>
+			{{/each}}
+		</div>
+	</section>
+	{{/if}}
+
+	{{!-- Planta e painel do cômodo --}}
+	<section class="t20bs-principal">
+		<article class="t20bs-bloco t20bs-bloco-planta">
+			<h2 class="t20bs-titulo-bloco">{{localize "T20BS.Comodos"}}</h2>
+			<p class="t20bs-texto-suave">{{localize "T20BS.Planta.Instrucao"}}</p>
+
+			{{#if planta}}
+			<div class="t20bs-planta-moldura">
+				<div class="t20bs-planta" style="aspect-ratio:{{planta.proporcao}};{{planta.grade}}">
+					{{#each planta.areas}}
+					<div class="t20bs-area {{tipo}}" style="{{estilo}}">{{#if rotulo}}<span>{{rotulo}}</span>{{/if}}</div>
+					{{/each}}
+
+					{{#each planta.comodos}}
+					<button type="button" class="t20bs-comodo {{#if construido}}construido{{else if emObra}}em-obra{{else}}livre{{/if}} {{#if danificado}}danificado{{/if}} {{#if selecionado}}selecionado{{/if}} {{#if estreito}}estreito{{/if}}"
+						style="{{estilo}}" data-action="vaga" data-vaga="{{n}}"
+						data-tooltip="{{#if construido}}{{nome}}{{#if temMobilia}} · {{mobiliaTexto}}{{/if}}{{else if emObra}}{{obraNome}}{{else}}{{localize 'T20BS.Planta.Construir'}}{{/if}}">
+						<span class="t20bs-porta {{porta.lado}}" style="{{porta.estilo}}"></span>
+						<span class="t20bs-comodo-num">{{numero}}</span>
+						{{#if construido}}
+							<span class="t20bs-ico comodo t20bs-comodo-icone" style="{{t20bsMascara icone}}"></span>
+							<span class="t20bs-comodo-nome">{{nome}}</span>
+							{{#if danificado}}
+							<span class="t20bs-comodo-mob alerta"><i class="fa-solid fa-house-crack"></i> <b>{{localize "T20BS.Comodo.Danificado"}}</b></span>
+							{{else if temMobilia}}
+							<span class="t20bs-comodo-mob"><i class="fa-solid fa-couch"></i> <b>{{mobiliaTexto}}</b>{{#if estreito}}{{#if mobiliaMais}}<b class="qtd">{{mobilias.length}}</b>{{/if}}{{/if}}</span>
+							{{else}}
+							<span class="t20bs-comodo-mob vazio">{{localize "T20BS.Planta.SemMobilia"}}</span>
+							{{/if}}
+						{{else if emObra}}
+							<i class="t20bs-comodo-icone fa-solid fa-hammer"></i>
+							<span class="t20bs-comodo-nome">{{obraNome}}</span>
+							<span class="t20bs-comodo-mob">{{localize "T20BS.Planta.EmObra"}}</span>
+						{{else}}
+							<span class="t20bs-mais"><i class="fa-solid fa-plus"></i></span>
+							<span class="t20bs-comodo-nome ouro">{{localize "T20BS.Planta.Construir"}}</span>
+							<span class="t20bs-comodo-mob vazio">{{localize "T20BS.Planta.EspacoLivre"}}</span>
+						{{/if}}
+					</button>
+					{{/each}}
+
+					<span class="t20bs-seta" style="{{planta.seta.estilo}}"><i class="fa-solid fa-arrow-up"></i><em>{{localize "T20BS.Planta.acesso"}}</em></span>
+					<span class="t20bs-norte">N<i class="fa-solid fa-arrow-up-long"></i></span>
+					<span class="t20bs-escala" style="width:{{planta.escala}}"><span></span><em>0</em><em>5 m</em></span>
+					<span class="t20bs-rotulo-planta">{{localize "T20BS.Planta.Rotulo"}} / {{nomePlanta}}</span>
+				</div>
+			</div>
+			<footer class="t20bs-legenda">
+				<span><i class="t20bs-quad construido"></i> {{localize "T20BS.Legenda.Construido"}}</span>
+				<span><i class="t20bs-quad selecionado"></i> {{localize "T20BS.Legenda.Selecionado"}}</span>
+				<span><i class="t20bs-quad livre"></i> {{localize "T20BS.Legenda.Livre"}}</span>
+				<span class="t20bs-legenda-vagas">{{localize "T20BS.Legenda.Vagas" livres=vagasLivres total=capacidade}}</span>
+			</footer>
+			{{else}}
+			<div class="t20bs-sem-planta">
+				<i class="fa-solid fa-campground"></i>
+				<p>{{localize "T20BS.Planta.Minima"}}</p>
+			</div>
+			{{/if}}
+		</article>
+
+		{{!-- Painel lateral --}}
+		<aside class="t20bs-bloco t20bs-painel">
+			<div class="t20bs-painel-corpo">
+			{{#if painel.geral}}
+				{{> "t20bs-geral" painel}}
+			{{else if painel.livre}}
+				<header class="t20bs-painel-topo">
+					<div>
+						<p class="t20bs-rotulo ouro">{{localize "T20BS.Comodo.Rotulo"}} {{painel.numero}}</p>
+						<h2>{{localize "T20BS.Planta.EspacoLivreTitulo"}}</h2>
+					</div>
+					<button type="button" class="t20bs-botao" data-action="visaoGeral"><i class="fa-solid fa-xmark"></i></button>
+				</header>
+				{{#if painel.obra}}
+				<div class="t20bs-cartao-obra">
+					<p><i class="fa-solid fa-hammer"></i> {{painel.obra.titulo}}</p>
+					<p class="t20bs-texto-suave">{{painel.obra.pago}} / {{painel.obra.custo}}</p>
+					<button type="button" class="t20bs-botao ouro" data-action="abrirObra" data-obra="{{painel.obra.id}}">{{localize "T20BS.Obra.Abrir"}}</button>
+				</div>
+				{{else}}
+				<p class="t20bs-texto-suave">{{localize "T20BS.Construir.Texto" custo=painel.custo cd=painel.cd}}</p>
+				<button type="button" class="t20bs-adicionar" data-action="abrirGaveta" data-gaveta="comodos">
+					<i class="fa-solid fa-plus"></i> {{localize "T20BS.Construir.Escolher"}}
+					<span>{{painel.disponiveis}}</span>
+				</button>
+				{{/if}}
+			{{else if painel.comodo}}
+				<header class="t20bs-painel-topo">
+					<div>
+						<p class="t20bs-rotulo ouro">{{localize "T20BS.Comodo.Rotulo"}} {{painel.numero}}</p>
+						<h2>{{painel.nome}}</h2>
+					</div>
+					<div class="t20bs-painel-botoes">
+						{{#if gm}}<button type="button" class="t20bs-botao" data-action="editarComodo"><i class="fa-solid fa-pen"></i> {{localize "T20BS.Editar"}}</button>{{/if}}
+						<button type="button" class="t20bs-botao" data-action="visaoGeral"><i class="fa-solid fa-xmark"></i></button>
+					</div>
+				</header>
+				<figure class="t20bs-ilustracao {{#unless painel.imagem}}sem-imagem{{/unless}}">
+					{{#if painel.imagem}}<img src="{{painel.imagem}}" alt="" draggable="false">{{else}}<span class="t20bs-ico comodo" style="{{t20bsMascara painel.icone}}"></span>{{/if}}
+					{{#if painel.legendaImagem}}<figcaption>{{painel.legendaImagem}}</figcaption>{{/if}}
+				</figure>
+				{{#if painel.danificado}}
+				<div class="t20bs-aviso perigo">
+					<i class="fa-solid fa-house-crack"></i>
+					<span>{{localize "T20BS.Comodo.DanificadoTexto"}}</span>
+					{{#if painel.obraReparo}}
+					<button type="button" class="t20bs-botao ouro" data-action="abrirObra" data-obra="{{painel.obraReparo}}">{{localize "T20BS.Obra.Abrir"}}</button>
+					{{else}}
+					<button type="button" class="t20bs-botao ouro" data-action="reparar">{{localize "T20BS.Comodo.Reparar"}}</button>
+					{{/if}}
+				</div>
+				{{/if}}
+				<p class="t20bs-beneficio"><strong>{{painel.resumo}}.</strong> {{painel.texto}}</p>
+				{{#if painel.notas}}<p class="t20bs-notas">{{painel.notas}}</p>{{/if}}
+
+				{{#if painel.moradores}}
+				<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Comodo.Moradores" max=painel.maxMoradores}}</h3>
+				<div class="t20bs-moradores">
+					{{#each painel.moradores}}
+					<button type="button" class="t20bs-morador {{#if dentro}}dentro{{/if}}" data-action="alternarMorador" data-ator="{{id}}" {{#unless pode}}disabled{{/unless}}>
+						<img src="{{img}}" alt=""><span>{{nome}}</span>{{#if dentro}}<i class="fa-solid fa-bed"></i>{{/if}}
+					</button>
+					{{else}}
+					<p class="t20bs-texto-suave">{{localize "T20BS.Residentes.Nenhum"}}</p>
+					{{/each}}
+				</div>
+				{{/if}}
+
+				<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Mobilia.Titulo"}}</h3>
+				<ul class="t20bs-mobilias">
+					{{#each painel.mobilias}}
+					<li class="{{#if vista}}vista{{/if}}" data-action="verMobilia" data-mobilia="{{id}}" data-tooltip="T20BS.Mobilia.Ver">
+						<span class="t20bs-mob-icone"><span class="t20bs-ico mobilia" style="{{t20bsMascara icone}}"></span></span>
+						<div><strong>{{nome}}</strong><span>{{resumo}}</span></div>
+						{{#if @root.painel.podeMover}}<button type="button" class="t20bs-botao fantasma" data-action="moverMobilia" data-mobilia="{{id}}" data-tooltip="T20BS.Mover.Dica"><i class="fa-solid fa-right-left"></i></button>{{/if}}
+						{{#if @root.gm}}<button type="button" class="t20bs-botao fantasma" data-action="removerMobilia" data-mobilia="{{id}}" data-tooltip="T20BS.Mobilia.Remover"><i class="fa-solid fa-trash"></i></button>{{/if}}
+					</li>
+					{{/each}}
+					{{#each painel.mobiliasEmObra}}
+					<li class="em-obra">
+						<span class="t20bs-mob-icone"><span class="t20bs-ico mobilia" style="{{t20bsMascara icone}}"></span></span>
+						<div><strong>{{nome}} <i class="fa-solid fa-hammer t20bs-em-obra"></i></strong><span>{{pago}} / {{custo}}</span></div>
+						<button type="button" class="t20bs-botao" data-action="abrirObra" data-obra="{{id}}">{{localize "T20BS.Obra.Abrir"}}</button>
+					</li>
+					{{/each}}
+				</ul>
+				{{#if painel.livresMob}}
+				<button type="button" class="t20bs-adicionar" data-action="abrirGaveta" data-gaveta="mobilias">
+					<i class="fa-solid fa-plus"></i> {{localize "T20BS.Mobilia.Adicionar"}}
+					<span>{{painel.textoVagasMob}}</span>
+				</button>
+				{{/if}}
+				{{#if painel.podeDemolir}}
+				<div class="t20bs-painel-rodape">
+					<button type="button" class="t20bs-botao perigo" data-action="demolir" data-tooltip="T20BS.Demolir.Dica"><i class="fa-solid fa-person-digging"></i> {{localize "T20BS.Demolir.Botao"}}</button>
+				</div>
+				{{/if}}
+			{{/if}}
+			</div>
+		</aside>
+	</section>
+{{/if}}
+</div>
+
+{{!-- Gaveta lateral: catálogo de cômodos (vaga livre) ou de mobílias (cômodo) --}}
+{{#if gaveta}}
+<div class="t20bs-gaveta-fundo {{#if gaveta.abrindo}}abrindo{{/if}}" data-action="fecharGaveta"></div>
+<aside class="t20bs-gaveta {{#if gaveta.abrindo}}abrindo{{/if}}" role="dialog" aria-label="{{gaveta.titulo}}">
+	<header class="t20bs-gaveta-topo">
+		<div>
+			<p class="t20bs-rotulo ouro">{{gaveta.rotulo}}</p>
+			<h2>{{gaveta.titulo}}</h2>
+			<p class="t20bs-texto-suave">{{gaveta.texto}}</p>
+		</div>
+		<button type="button" class="t20bs-botao" data-action="fecharGaveta" data-tooltip="T20BS.Gaveta.Fechar"><i class="fa-solid fa-xmark"></i></button>
+	</header>
+	<div class="t20bs-gaveta-lista">
+		{{#if gaveta.comodos}}
+		<ul class="t20bs-catalogo">
+			{{#each gaveta.catalogo}}
+			<li class="{{#unless pode}}bloqueado{{/unless}}">
+				<span class="t20bs-ico comodo" style="{{t20bsMascara icone}}"></span>
+				<div class="t20bs-catalogo-texto">
+					<strong>{{nome}}</strong>
+					<span>{{#if pode}}{{resumo}}{{else}}{{motivo}}{{/if}}</span>
+				</div>
+				{{#if pode}}
+				{{#if @root.gaveta.podeConstruir}}<button type="button" class="t20bs-botao ouro" data-action="construir" data-comodo="{{id}}" data-tooltip="T20BS.Construir.Dica"><i class="fa-solid fa-hammer"></i></button>{{/if}}
+				{{/if}}
+				{{#if @root.gm}}<button type="button" class="t20bs-botao" data-action="colocarComodo" data-comodo="{{id}}" data-tooltip="T20BS.Construir.Gratis"><i class="fa-solid fa-wand-magic-sparkles"></i></button>{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<ul class="t20bs-catalogo">
+			{{#each gaveta.catalogo}}
+			<li class="com-imagem {{#unless pode}}bloqueado{{/unless}}">
+				<img class="t20bs-catalogo-img" src="{{imagem}}" alt="" loading="lazy">
+				<div class="t20bs-catalogo-texto">
+					<strong><span class="t20bs-ico mobilia" style="{{t20bsMascara icone}}"></span> {{nome}} <em>{{preco}}</em></strong>
+					<span>{{#if pode}}{{resumo}}{{else}}{{motivo}}{{/if}}</span>
+				</div>
+				{{#if pode}}
+				<button type="button" class="t20bs-botao ouro" data-action="comprarMobilia" data-mobilia="{{id}}" data-tooltip="T20BS.Mobilia.Comprar"><i class="fa-solid fa-coins"></i></button>
+				{{#if @root.gm}}<button type="button" class="t20bs-botao" data-action="mobiliaGratis" data-mobilia="{{id}}" data-tooltip="T20BS.Mobilia.Gratis"><i class="fa-solid fa-gift"></i></button>{{/if}}
+				{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		{{/if}}
+	</div>
+</aside>
+{{/if}}
+</div>

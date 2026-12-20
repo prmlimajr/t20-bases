@@ -1,0 +1,304 @@
+{
+	"T20BS": {
+		"Titulo": "Bases",
+		"Bases": "Bases",
+		"Comodos": "Cômodos",
+		"Tipo": "Tipo",
+		"NovaBase": "Nova base",
+		"Criar": "Criar",
+		"Salvar": "Salvar",
+		"Editar": "Editar",
+		"EditarBase": "Editar base",
+		"Historico": "Registro",
+		"Registro": {
+			"Botao": "Registro",
+			"Titulo": "Registro de operações — {nome}",
+			"Vazio": "Nada registrado ainda.",
+			"Fechar": "Fechar"
+		},
+		"Obras": "Obras e cobranças em aberto",
+		"BaseInexistente": "Esta base não existe mais.",
+		"SistemaIncompativel": "T20 — Bases foi feito para o sistema Tormenta20.",
+
+		"Lista": {
+			"Sobre": "Arsenal dos Heróis",
+			"Vazia": "O mestre ainda não registrou nenhuma base.",
+			"VaziaMestre": "Nenhuma base ainda. Crie a primeira com \"Nova base\"."
+		},
+		"Excluir": {
+			"Titulo": "Excluir base",
+			"Texto": "Excluir {nome}? Cômodos, obras e registro se perdem, e os residentes perdem os benefícios."
+		},
+		"Edicao": {
+			"Titulo": "Editar {nome}",
+			"PerdeComodos": "O novo porte tem menos vagas: {n} cômodo(s) além do limite serão removidos. Continuar?"
+		},
+		"Form": {
+			"Nome": "Nome",
+			"Grupo": "Grupo",
+			"GrupoDica": "Companhia do Corvo",
+			"Descricao": "Descrição curta",
+			"Imagem": "Ilustração do topo",
+			"Tipo": "Tipo",
+			"Porte": "Porte",
+			"Planta": "Planta baixa",
+			"Pericia": "Perícia dos testes",
+			"AjusteSeguranca": "Ajuste de segurança",
+			"Visivel": "Visível para os jogadores",
+			"Fundada": "Base já construída",
+			"FundadaDica": "Desmarque para o grupo fundar a base pelas regras (T$ 1.000 e teste CD 20). Bases compradas ou recebidas podem começar em qualquer porte."
+		},
+
+		"Fundacao": {
+			"Aviso": "A base ainda não foi construída. O grupo precisa gastar T$ 1.000 e passar num teste (CD 20).",
+			"Iniciar": "Fundar a base"
+		},
+		"Porte": {
+			"Rotulo": "Porte",
+			"Proximo": "Para o próximo nível: {custo} · CD {cd}",
+			"Maximo": "Porte máximo.",
+			"Ampliar": "Ampliar porte",
+			"EmObra": "Ampliação em andamento",
+			"EmObraCurto": "Em ampliação"
+		},
+		"Reforma": {
+			"Botao": "Reformar tipo",
+			"EmAndamento": "Reforma em andamento",
+			"EmAndamentoCurto": "Em reforma",
+			"Resumo": "Trocar o tipo: {custo} · CD {cd}",
+			"Titulo": "Reformar a base",
+			"Texto": "A critério do mestre, a base deixa de ser {atual} e passa a outro tipo. É como construir uma base: uma ação entre aventuras e um teste, mas o custo é {custo} (metade do porte) e a CD é {cd}. Se falhar, o grupo pode tentar de novo pagando outra vez.",
+			"Aprovacao": "O mestre precisa aprovar a reforma antes do teste. O grupo já pode ir contribuindo.",
+			"Perde": "Destrói: {comodos} (exigem o tipo atual).",
+			"Iniciar": "Pedir reforma"
+		},
+		"Seguranca": {
+			"Rotulo": "Segurança",
+			"Nenhuma": "Sem defesas: segurança 0."
+		},
+		"Manutencao": {
+			"Rotulo": "Manutenção",
+			"Cobrar": "Cobrar manutenção",
+			"CobrarCurto": "Cobrar",
+			"EmAberto": "Cobrança em aberto"
+		},
+
+		"Planta": {
+			"Instrucao": "Selecione um cômodo para ver seu interior e editar.",
+			"Construir": "Construir cômodo",
+			"EspacoLivre": "Espaço livre",
+			"EspacoLivreTitulo": "Espaço livre",
+			"SemMobilia": "Sem mobília",
+			"EmObra": "Em obra",
+			"Rotulo": "Planta do térreo",
+			"Minima": "Uma base mínima não tem espaço para cômodos. Amplie o porte para modesta para ter as primeiras três vagas.",
+			"corredor": "Corredor",
+			"varanda": "Varanda",
+			"acesso": "Acesso",
+			"patio": "Pátio"
+		},
+		"Legenda": {
+			"Construido": "Construído",
+			"Selecionado": "Selecionado",
+			"Livre": "Espaço livre",
+			"Vagas": "{livres} de {total} vagas livres neste porte"
+		},
+
+		"Comodo": {
+			"Rotulo": "Cômodo",
+			"Danificado": "Danificado",
+			"DanificadoTexto": "Danificado: não fornece benefícios até ser reparado (metade do custo do cômodo).",
+			"Reparar": "Reparar",
+			"EditarTitulo": "Cômodo {n}",
+			"Tipo": "Cômodo",
+			"Demolir": "— Demolir (deixar a vaga livre) —",
+			"Imagem": "Ilustração",
+			"Notas": "Notas",
+			"Moradores": "Quem dorme aqui (até {max})"
+		},
+		"Construir": {
+			"Texto": "Construir um cômodo custa {custo} e uma ação entre aventuras, com teste de perícia contra CD {cd}.",
+			"Dica": "Abrir a obra: o grupo paga junto e um jogador rola o teste",
+			"Gratis": "Colocar sem custo nem teste (mestre)",
+			"Escolher": "Escolher cômodo",
+			"Disponiveis": "{n} disponíveis"
+		},
+		"Gaveta": {
+			"Fechar": "Fechar (Esc)",
+			"TextoMobilia": "O grupo paga junto e mobílias não exigem teste. Livre neste cômodo: {vagas}."
+		},
+		"Mobilia": {
+			"Titulo": "Mobília",
+			"Adicionar": "Adicionar mobília",
+			"Vaga": "{n} vaga",
+			"Vagas": "{n} vagas",
+			"Comprar": "Comprar: o grupo paga junto",
+			"Gratis": "Instalar sem custo (achada em aventura, presente...)",
+			"Remover": "Remover mobília",
+			"Ver": "Ver a ilustração",
+			"ConfirmarRemover": "Remover {nome} deste cômodo?"
+		},
+		"Exterior": {
+			"Titulo": "Exterior",
+			"Gargulas": "Gárgulas animadas: {n} de {max}",
+			"Texto": "+2 de segurança cada; podem acompanhar o grupo como parceiro.",
+			"Comprar": "Comprar gárgula",
+			"EmObra": "Gárgula sendo comprada"
+		},
+
+		"Geral": {
+			"Rotulo": "Visão geral",
+			"Titulo": "Residentes e benefícios"
+		},
+		"Residentes": {
+			"Titulo": "Residentes",
+			"Nenhum": "Ninguém mora aqui ainda.",
+			"Adicionar": "Morar aqui",
+			"Remover": "Sair da base"
+		},
+		"Beneficios": {
+			"Titulo": "Benefícios da base",
+			"Dica": "Aplicados como Efeito Ativo \"Base\" nos residentes. Um personagem mora em uma base só.",
+			"Nenhum": "Nenhum bônus numérico ainda.",
+			"Lembretes": "Lembretes (aplicar na mesa)"
+		},
+		"Empreendimento": {
+			"Titulo": "Rendimento do negócio",
+			"Texto": "Uma vez por intervalo entre aventuras: teste de Inteligência +{bonus}. A base rende tibares iguais ao resultado (o dobro se o residente gastar a ação administrando).",
+			"Administrou": "Administrou",
+			"Usado": "O negócio já rendeu neste intervalo. Libera de novo na próxima cobrança de manutenção.",
+			"SoResidentes": "Só um residente pode administrar o negócio.",
+			"Rendeu": "A base rendeu {valor}."
+		},
+
+		"Obra": {
+			"Titulo": "Obra",
+			"Abrir": "Abrir",
+			"Custo": "Custo",
+			"CD": "CD",
+			"Arrecadado": "Arrecadado",
+			"Falta": "Falta",
+			"Teste": "Teste",
+			"Tentativas": "{n} tentativa(s)",
+			"Pericia": "Perícia",
+			"Bonus": "Bônus",
+			"BonusDica": "Ajuda de outros personagens, ferramentas, circunstâncias...",
+			"Responsavel": "Responsável pelo teste",
+			"SemResponsavel": "Ninguém assumiu o teste ainda.",
+			"Assumir": "Assumir o teste",
+			"Largar": "Deixar o teste",
+			"Contribuicoes": "Contribuições",
+			"NinguemContribuiu": "Ninguém contribuiu ainda.",
+			"Contribuir": "Contribuir",
+			"Alterar": "Alterar",
+			"ContribuirDica": "O valor só sai da bolsa quando a obra é concluída. Se o teste falhar, o dinheiro é gasto e o grupo pode tentar de novo.",
+			"Retirar": "Retirar contribuição",
+			"Rolar": "Rolar teste",
+			"Pagar": "Pagar",
+			"EsperaResponsavel": "Alguém precisa assumir o teste.",
+			"EsperaValor": "O valor total ainda não foi arrecadado.",
+			"Cancelar": "Cancelar",
+			"ConfirmarCancelar": "Cancelar esta obra? As contribuições prometidas são descartadas (nada foi cobrado).",
+			"Recusar": "Não pagar",
+			"AguardaAprovacao": "Aguardando a aprovação do mestre.",
+			"Aprovar": "Aprovar",
+			"ConfirmarRecusar": "Encerrar a cobrança sem pagar? Um cômodo ao acaso fica danificado até ser reparado.",
+			"Sucesso": "Obra concluída!",
+			"Falhou": "O teste falhou ({total} contra CD {cd}). O dinheiro foi gasto; a obra continua aberta para uma nova tentativa.",
+			"Encerrada": "Esta obra foi concluída ou cancelada.",
+			"DetalhePorte": "A base passa a {porte}, com {comodos} vagas para cômodos.",
+			"DetalheReparo": "O cômodo volta a fornecer seus benefícios. Não exige teste.",
+			"DetalheManutencao": "Limpeza, reparos e criadagem, pagos no início de cada aventura. Se não for paga, um cômodo é danificado.",
+			"DetalheFundacao": "Com o lugar escolhido, o grupo constrói uma base mínima do tipo escolhido."
+		},
+		"Chat": {
+			"Sucesso": "Sucesso! A obra está concluída.",
+			"Falha": "Falha. {custo} gastos; é possível tentar de novo.",
+			"Pago": "Pago: {valor}.",
+			"PedidoAprovacao": "<br>{nome} pediu esta reforma. Abra a obra na janela da base para aprovar ou cancelar.",
+			"Danificado": "Manutenção não paga: {comodo} (vaga {vaga}) foi danificado.",
+			"SemDano": "Manutenção não paga, mas não há cômodos para danificar."
+		},
+		"Efeito": {
+			"Nome": "Base: {base}",
+			"Descricao": "Benefícios da base onde o personagem mora (T20 — Bases). Atualizado automaticamente.",
+			"Uso": "Efeito de uso da base {base} (T20 — Bases). Marque ao atacar, quando valer. Atualizado automaticamente.",
+			"Lembrete": "{descricao}. Já aparece como efeito de uso para os residentes, na hora de rolar."
+		},
+
+		"Config": {
+			"ReformaComodos": {
+				"Nome": "Jogadores podem reformar cômodos",
+				"Dica": "Permite que os jogadores derrubem um cômodo construído para construir outro no mesmo espaço. O mestre sempre pode."
+			}
+		},
+		"Demolir": {
+			"Botao": "Demolir",
+			"Dica": "Reformar o cômodo: demolir e construir outro neste espaço",
+			"Titulo": "Demolir {nome}",
+			"Texto": "{nome} (vaga {n}) será demolido e o espaço ficará livre para construir outro cômodo, com o custo e o teste normais.",
+			"Perde": "As mobílias que ainda estão nele se perdem: {mobilias}. Mova-as antes para outro cômodo, se puder.",
+			"Bloqueado": "Não dá para demolir agora. {motivo}.",
+			"Confirmar": "Demolir",
+			"Feito": "{nome} foi demolido. Escolha o novo cômodo."
+		},
+		"Mover": {
+			"Dica": "Mover para outro cômodo",
+			"Titulo": "Mover {nome}",
+			"Texto": "Para qual cômodo levar {nome}? Só aparecem liberados os que atendem aos requisitos da mobília.",
+			"Confirmar": "Mover",
+			"Nenhum": "Nenhum outro cômodo pode receber {nome} agora."
+		},
+		"Erros": {
+			"Desconhecido": "Não foi possível concluir a operação.",
+			"SemMestre": "Nenhum mestre conectado: as bases só mudam com o mestre presente.",
+			"SemResposta": "O mestre não respondeu. Tente de novo.",
+			"SoMestre": "Só o mestre pode fazer isso.",
+			"SemPermissao": "Você não controla esse personagem.",
+			"ReformaComodoDesligada": "O mestre não liberou a reforma de cômodos para os jogadores.",
+			"ObraNaVaga": "Há uma obra em andamento neste cômodo",
+			"TemDependente": "{comodos} depende(m) deste cômodo",
+			"MobiliaAusente": "Essa mobília não está neste cômodo.",
+			"SemPermissaoCancelar": "Só o mestre ou quem abriu a obra (antes de outros contribuírem) pode cancelá-la.",
+			"SemPersonagem": "Você precisa controlar um personagem.",
+			"AtorInexistente": "Personagem não encontrado.",
+			"BaseInexistente": "Base não encontrada.",
+			"ObraInexistente": "Essa obra não existe mais.",
+			"ObraInvalida": "Obra inválida.",
+			"ObraRepetida": "Já existe uma obra dessas em andamento.",
+			"ObraIncompleta": "A obra ainda não está pronta: falta valor ou responsável pelo teste.",
+			"PrecisaTeste": "Esta obra exige um teste.",
+			"SemTeste": "Esta obra não tem teste.",
+			"RolagemInvalida": "Rolagem inválida.",
+			"NaoFundada": "A base ainda não foi fundada.",
+			"JaFundada": "A base já está construída.",
+			"PorteMaximo": "A base já tem o porte máximo.",
+			"TipoInvalido": "Escolha um tipo diferente do atual.",
+			"VagaInvalida": "Vaga inválida para este porte.",
+			"VagaOcupada": "Essa vaga já está ocupada.",
+			"VagaVazia": "Não há cômodo nessa vaga.",
+			"ComodoInvalido": "Cômodo inválido.",
+			"JaConstruido": "Já construído",
+			"JaEmObra": "Já está em obra",
+			"PortePequeno": "Exige base {porte} ou maior",
+			"TipoErrado": "Exige base do tipo {tipo}",
+			"FaltaComodo": "Exige {comodo}",
+			"NaoDanificado": "Esse cômodo não está danificado.",
+			"MobiliaInvalida": "Mobília inválida.",
+			"SoNoInterior": "Essa mobília fica dentro de um cômodo.",
+			"LimiteGargulas": "Limite de {max} gárgula(s) neste porte",
+			"ComodoErrado": "Só em: {onde}",
+			"SemVagaMobilia": "Sem vaga para mais mobília",
+			"MobiliaRepetida": "Já há uma igual aqui",
+			"MoradoresDemais": "Cabem no máximo {max} moradores.",
+			"ValorInvalido": "Informe um valor maior que zero.",
+			"PassaDoCusto": "Isso passa do custo: faltam {restante}.",
+			"SaldoInsuficiente": "{nome} não tem {valor} na bolsa.",
+			"JaTemResponsavel": "{nome} já assumiu este teste.",
+			"ResidenteInvalido": "Personagem inválido.",
+			"NaoResidente": "Só residentes podem fazer isso.",
+			"NaoEmpreendimento": "A base não é um empreendimento.",
+			"RendimentoUsado": "O negócio já rendeu neste intervalo."
+		}
+	}
+}

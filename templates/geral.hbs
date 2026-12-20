@@ -1,0 +1,85 @@
+{{!-- Painel lateral sem cômodo selecionado: visão geral da base --}}
+<header class="t20bs-painel-topo">
+	<div>
+		<p class="t20bs-rotulo ouro">{{localize "T20BS.Geral.Rotulo"}}</p>
+		<h2>{{localize "T20BS.Geral.Titulo"}}</h2>
+	</div>
+</header>
+
+<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Residentes.Titulo"}}</h3>
+<ul class="t20bs-residentes">
+	{{#each residentes}}
+	<li>
+		<img src="{{img}}" alt="" data-action="abrirFicha" data-ator="{{id}}">
+		<span data-action="abrirFicha" data-ator="{{id}}">{{nome}}</span>
+		{{#if pode}}<button type="button" class="t20bs-botao fantasma" data-action="removerResidente" data-ator="{{id}}" data-tooltip="T20BS.Residentes.Remover"><i class="fa-solid fa-door-open"></i></button>{{/if}}
+	</li>
+	{{else}}
+	<li class="t20bs-texto-suave">{{localize "T20BS.Residentes.Nenhum"}}</li>
+	{{/each}}
+</ul>
+{{#if podeAdicionar}}
+<div class="t20bs-linha-form">
+	<select name="novoResidente">
+		{{#each candidatos}}<option value="{{id}}">{{nome}}</option>{{/each}}
+	</select>
+	<button type="button" class="t20bs-botao ouro" data-action="adicionarResidente"><i class="fa-solid fa-house-user"></i> {{localize "T20BS.Residentes.Adicionar"}}</button>
+</div>
+{{/if}}
+
+<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Beneficios.Titulo"}}</h3>
+<p class="t20bs-dica">{{localize "T20BS.Beneficios.Dica"}}</p>
+<ul class="t20bs-beneficios">
+	{{#each beneficios}}
+	<li><strong>{{origem}}</strong><span>{{efeitos}}</span></li>
+	{{else}}
+	<li class="t20bs-texto-suave">{{localize "T20BS.Beneficios.Nenhum"}}</li>
+	{{/each}}
+</ul>
+{{#if lembretes.length}}
+<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Beneficios.Lembretes"}}</h3>
+<ul class="t20bs-beneficios lembretes">
+	{{#each lembretes}}<li><strong>{{origem}}</strong><span>{{texto}}</span></li>{{/each}}
+</ul>
+{{/if}}
+
+{{#if empreendimento}}
+<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Empreendimento.Titulo"}}</h3>
+{{#if empreendimento.usado}}
+<p class="t20bs-texto-suave">{{localize "T20BS.Empreendimento.Usado"}}</p>
+{{else if empreendimento.residentes.length}}
+<p class="t20bs-texto-suave">{{localize "T20BS.Empreendimento.Texto" bonus=empreendimento.bonus}}</p>
+<div class="t20bs-linha-form">
+	<select name="rendimentoAtor">{{#each empreendimento.residentes}}<option value="{{id}}">{{nome}}</option>{{/each}}</select>
+	<label class="t20bs-check"><input type="checkbox" name="rendimentoAdministrou"> {{localize "T20BS.Empreendimento.Administrou"}}</label>
+	<button type="button" class="t20bs-botao ouro" data-action="rendimento"><i class="fa-solid fa-dice-d20"></i></button>
+</div>
+{{else}}
+<p class="t20bs-texto-suave">{{localize "T20BS.Empreendimento.SoResidentes"}}</p>
+{{/if}}
+{{/if}}
+
+{{#if exterior}}
+<h3 class="t20bs-subtitulo-bloco">{{localize "T20BS.Exterior.Titulo"}}</h3>
+<figure class="t20bs-ilustracao baixa"><img src="{{exterior.imagem}}" alt="" draggable="false"></figure>
+<ul class="t20bs-mobilias">
+	<li>
+		<span class="t20bs-mob-icone"><span class="t20bs-ico mobilia" style="{{t20bsMascara exterior.icone}}"></span></span>
+		<div><strong>{{localize "T20BS.Exterior.Gargulas" n=exterior.gargulas max=exterior.max}}</strong><span>{{localize "T20BS.Exterior.Texto"}}</span></div>
+		{{#if @root.gm}}{{#if exterior.gargulas}}<button type="button" class="t20bs-botao fantasma" data-action="removerMobilia" data-exterior="1" data-mobilia="gargulaAnimada" data-tooltip="T20BS.Mobilia.Remover"><i class="fa-solid fa-trash"></i></button>{{/if}}{{/if}}
+	</li>
+	{{#each exterior.obras}}
+	<li class="em-obra">
+		<span class="t20bs-mob-icone"><i class="fa-solid fa-hammer"></i></span>
+		<div><strong>{{localize "T20BS.Exterior.EmObra"}}</strong></div>
+		<button type="button" class="t20bs-botao" data-action="abrirObra" data-obra="{{id}}">{{localize "T20BS.Obra.Abrir"}}</button>
+	</li>
+	{{/each}}
+</ul>
+{{#if exterior.podeComprar}}
+<div class="t20bs-linha-form">
+	<button type="button" class="t20bs-adicionar" data-action="comprarMobilia" data-exterior="1" data-mobilia="gargulaAnimada"><i class="fa-solid fa-plus"></i> {{localize "T20BS.Exterior.Comprar"}} <span>{{exterior.preco}}</span></button>
+	{{#if @root.gm}}<button type="button" class="t20bs-botao" data-action="mobiliaGratis" data-exterior="1" data-mobilia="gargulaAnimada" data-tooltip="T20BS.Mobilia.Gratis"><i class="fa-solid fa-gift"></i></button>{{/if}}
+</div>
+{{/if}}
+{{/if}}
