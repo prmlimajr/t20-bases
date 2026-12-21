@@ -705,9 +705,13 @@
 .t20bs-beneficios.lembretes li { border-left-color: var(--t20bs-borda-forte); }
 
 /* Modal do registro de operações */
-.t20bs-registro .window-content { padding: 14px 18px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
-.t20bs-registro .window-content > :not(footer) { flex: 1; min-height: 0; }
-.t20bs-registro-lista { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+/* DialogV2: .window-content > form.dialog-form > (div.dialog-content > ol) + footer. Cada nível
+   precisa ser flex com min-height 0 para a lista ocupar o espaço que sobra e rolar por dentro. */
+.t20bs-registro .window-content { padding: 14px 18px; overflow: hidden; display: flex; flex-direction: column; }
+.t20bs-registro .dialog-form { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.t20bs-registro .dialog-content { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.t20bs-registro .dialog-form > footer { flex: none; }
+.t20bs-registro-lista { flex: 1; min-height: 0; margin: 0; padding: 0 6px 0 0; list-style: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t20bs-apagado) transparent; }
 .t20bs-registro-lista li { display: grid; grid-template-columns: 118px 1fr; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--t20bs-linha); font-size: 13px; color: var(--t20bs-texto); }
 .t20bs-registro-lista time { color: var(--t20bs-apagado); font-size: 12px; font-variant-numeric: tabular-nums; }
 .t20bs-registro footer button { color: var(--t20bs-texto); }
